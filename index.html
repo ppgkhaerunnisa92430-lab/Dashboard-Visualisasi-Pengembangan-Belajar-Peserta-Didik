@@ -1,0 +1,2524 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dashboard Visualisasi Data Perkembangan Belajar Siswa SMK</title>
+
+  <meta name="theme-color" content="#071933" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+
+  <!-- Google Font: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+          colors: {
+            navy: {
+              850: '#0f2342',
+              900: '#0a192f',
+              950: '#061021',
+            },
+            coral: {
+              500: '#f45d48',
+              600: '#e04632',
+            }
+          },
+          boxShadow: {
+            'card': '0 4px 20px -2px rgba(15, 23, 42, 0.06), 0 1px 3px 0 rgba(15, 23, 42, 0.04)',
+            'card-hover': '0 10px 25px -4px rgba(15, 23, 42, 0.1), 0 4px 6px -2px rgba(15, 23, 42, 0.05)',
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- Chart.js via CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+
+  <!-- SheetJS (XLSX) via CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+
+  <!-- Lucide Icons via CDN -->
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+
+  <style>
+    /* Custom scrollbar & smooth transitions */
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #f1f5f9;
+      color: #0f172a;
+      overflow-x: hidden;
+    }
+
+    .tab-active {
+      background: linear-gradient(135deg, #0f294a 0%, #0284c7 100%);
+      color: #ffffff;
+      box-shadow: 0 4px 12px rgba(2, 132, 199, 0.28);
+    }
+
+    .glass-header {
+      background: linear-gradient(120deg, #071933 0%, #0f2e5c 52%, #0b4f6c 100%);
+    }
+
+    .custom-scrollbar::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-track {
+      background: #f1f5f9;
+      border-radius: 9999px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+
+    @media print {
+      .no-print {
+        display: none !important;
+      }
+      body {
+        background: #ffffff !important;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-slate-100 text-slate-800">
+
+  <!-- Toast / Status Banner Container (Pengganti alert) -->
+  <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none no-print"></div>
+
+  <!-- Top Header Banner: Program 10.000 Karya Digital Guru 2026 - Disdik Sulsel -->
+  <header class="glass-header text-white shadow-lg border-b border-cyan-500/20 no-print">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-5">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        <!-- Identitas Karya & Program -->
+        <div class="flex items-start sm:items-center gap-3.5">
+          <div class="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-gradient-to-br from-cyan-400 via-teal-400 to-emerald-400 flex items-center justify-center text-slate-950 font-extrabold shadow-md shrink-0">
+            <i data-lucide="bar-chart-3" class="w-7 h-7"></i>
+          </div>
+          <div>
+            <div class="flex flex-wrap items-center gap-2 mb-1">
+              <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-cyan-400/20 text-cyan-200 border border-cyan-300/30">
+                <i data-lucide="award" class="w-3 h-3"></i>
+                10.000 Karya Digital Guru 2026
+              </span>
+              <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-400/20 text-emerald-200 border border-emerald-300/30">
+                Jenjang SMK • LK-1 Idea Card
+              </span>
+            </div>
+            <h1 class="text-lg sm:text-2xl font-extrabold tracking-tight text-white leading-snug">
+              Dashboard Visualisasi Data Perkembangan Belajar Siswa
+            </h1>
+            <p class="text-xs sm:text-sm text-cyan-100/90 mt-0.5">
+              Dinas Pendidikan Provinsi Sulawesi Selatan • Penyusun: <span class="font-semibold text-white">Khaerunnisa</span>
+            </p>
+          </div>
+        </div>
+
+        <!-- Aksi Cepat Spreadsheet & Reset -->
+        <div class="flex flex-wrap items-center gap-2 sm:gap-2.5">
+          <button id="btnManualEntry" type="button" class="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-cyan-400 hover:bg-cyan-300 text-slate-950 transition shadow-sm active:scale-[0.99]">
+            <i data-lucide="user-plus" class="w-4 h-4"></i><span>Input Data Manual</span>
+          </button>
+          <label for="excelFileInput" class="cursor-pointer inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-emerald-500 hover:bg-emerald-400 text-slate-950 transition shadow-sm active:scale-[0.99]">
+            <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
+            <span>Unggah Excel / CSV</span>
+          </label>
+          <input id="excelFileInput" type="file" accept=".xlsx,.xls,.csv" class="hidden" />
+
+          <button id="btnDownloadTemplate" type="button" class="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-white/10 hover:bg-white/20 text-white border border-white/20 transition active:scale-[0.99]">
+            <i data-lucide="download" class="w-4 h-4 text-cyan-300"></i>
+            <span>Unduh Template Excel (.xlsx)</span>
+          </button>
+
+          <button id="btnResetData" type="button" class="inline-flex items-center gap-1.5 px-3 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-amber-400/15 hover:bg-amber-400/25 text-amber-200 border border-amber-300/30 transition active:scale-[0.99]" title="Kembalikan ke 19 data siswa SMK bawaan">
+            <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+            <span>Reset Data Bawaan</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Navigation Tabs sesuai LK-1 Bagian 7 -->
+      <nav aria-label="Navigasi Utama Dashboard" class="mt-5 pt-3 border-t border-white/15 flex items-center gap-2 overflow-x-auto pb-1 custom-scrollbar">
+        <button data-tab="overview" class="nav-tab tab-active inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition">
+          <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
+          <span>1. Beranda / Overview</span>
+        </button>
+        <button data-tab="academic" class="nav-tab inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-cyan-100 hover:bg-white/10 whitespace-nowrap transition">
+          <i data-lucide="trending-up" class="w-4 h-4"></i>
+          <span>2. Tren Akademik</span>
+        </button>
+        <button data-tab="attendance" class="nav-tab inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-cyan-100 hover:bg-white/10 whitespace-nowrap transition">
+          <i data-lucide="user-check" class="w-4 h-4"></i>
+          <span>3. Tingkat Kehadiran</span>
+        </button>
+        <button data-tab="followup" class="nav-tab inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-cyan-100 hover:bg-white/10 whitespace-nowrap transition">
+          <i data-lucide="clipboard-check" class="w-4 h-4"></i>
+          <span>4. Panel Rekomendasi &amp; Tindak Lanjut</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Global Filter & Data Source Status Bar -->
+  <section class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 pt-5 no-print">
+    <div class="bg-white rounded-2xl shadow-card border border-slate-200/80 p-4">
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3.5 items-end">
+        <!-- Pencarian Nama / NISN -->
+        <div class="lg:col-span-4">
+          <label for="searchInput" class="block text-xs font-semibold text-slate-600 mb-1.5">Cari Peserta Didik (Nama / NISN)</label>
+          <div class="relative">
+            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+            <input id="searchInput" type="text" placeholder="Ketik nama siswa atau NISN..." class="w-full pl-9 pr-3 py-2 text-sm rounded-xl border border-slate-300 focus:border-sky-600 focus:ring-2 focus:ring-sky-500/20 outline-none transition" />
+          </div>
+        </div>
+
+        <!-- Filter Jurusan / Konsentrasi Keahlian -->
+        <div class="lg:col-span-3">
+          <label for="majorFilter" class="block text-xs font-semibold text-slate-600 mb-1.5">Konsentrasi Keahlian / Jurusan</label>
+          <select id="majorFilter" class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 focus:border-sky-600 focus:ring-2 focus:ring-sky-500/20 outline-none bg-white transition">
+            <option value="ALL">Semua Jurusan</option>
+          </select>
+        </div>
+
+        <!-- Filter Semester -->
+        <div class="lg:col-span-3">
+          <label for="semesterFilter" class="block text-xs font-semibold text-slate-600 mb-1.5">Periode / Semester</label>
+          <select id="semesterFilter" class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 focus:border-sky-600 focus:ring-2 focus:ring-sky-500/20 outline-none bg-white transition">
+            <option value="BOTH">Keduanya (Semester 1 &amp; Semester 2)</option>
+            <option value="SEM1">Semester 1 Saja</option>
+            <option value="SEM2">Semester 2 Saja</option>
+          </select>
+        </div>
+
+        <!-- Ambang Batas KKTP -->
+        <div class="lg:col-span-2">
+          <label for="kktpThreshold" class="block text-xs font-semibold text-slate-600 mb-1.5">Ambang KKTP (<span id="kktpLabel" class="text-sky-700 font-bold">80</span>)</label>
+          <input id="kktpThreshold" type="range" min="65" max="90" step="1" value="80" class="w-full accent-sky-600 cursor-pointer" />
+        </div>
+      </div>
+
+      <!-- Info Bar Sumber Data & Jumlah Hasil Filter -->
+      <div class="mt-3.5 pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-xs">
+        <div id="dataSourceBadge" class="inline-flex items-center gap-2 text-slate-600">
+          <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+          <span>Sumber Data: <strong class="text-slate-800">Salinan Data Karya Digital (Bawaan SMK - 19 Siswa)</strong></span>
+        </div>
+        <div class="flex items-center gap-3 text-slate-600">
+          <span>Menampilkan <strong id="filteredCountText" class="text-sky-700">19</strong> dari <strong id="totalCountText" class="text-slate-800">19</strong> peserta didik</span>
+        </div>
+      </div>
+      <p class="mt-3 text-[11px] text-slate-500">Input manual dan impor spreadsheet akan langsung dianalisis. Data tersimpan pada browser/perangkat ini; unduh cadangan Excel secara berkala agar data tidak hilang saat data browser dibersihkan.</p>
+    </div>
+  </section>
+
+  <!-- Main Dynamic Content Area -->
+  <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 flex-1">
+
+    <!-- ==================== TAB 1: BERANDA / OVERVIEW ==================== -->
+    <section id="tab-overview" class="tab-panel space-y-6">
+      <!-- 4 KPI Summary Cards -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 sm:gap-5">
+        <!-- KPI 1: Nilai Rata-rata Semt 1 & Semt 2 -->
+        <div class="bg-white rounded-2xl p-5 shadow-card hover:shadow-card-hover transition border border-slate-200/70">
+          <div class="flex items-center justify-between mb-3">
+            <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Rata-Rata Nilai Akademik</span>
+            <div class="w-10 h-10 rounded-xl bg-sky-100 text-sky-700 flex items-center justify-center">
+              <i data-lucide="graduation-cap" class="w-5 h-5"></i>
+            </div>
+          </div>
+          <div class="flex items-baseline gap-3">
+            <div>
+              <p class="text-[11px] text-slate-400 font-medium">Semt 1</p>
+              <p id="kpiAvgSem1" class="text-2xl font-extrabold text-slate-900">0.00</p>
+            </div>
+            <div class="h-8 w-px bg-slate-200"></div>
+            <div>
+              <p class="text-[11px] text-slate-400 font-medium">Semt 2</p>
+              <p id="kpiAvgSem2" class="text-2xl font-extrabold text-sky-700">0.00</p>
+            </div>
+            <span id="kpiAvgDelta" class="ml-auto text-xs font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700">+0.00</span>
+          </div>
+        </div>
+
+        <!-- KPI 2: Persentase Kehadiran Rata-rata -->
+        <div class="bg-white rounded-2xl p-5 shadow-card hover:shadow-card-hover transition border border-slate-200/70">
+          <div class="flex items-center justify-between mb-3">
+            <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Rata-Rata Kehadiran</span>
+            <div class="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center">
+              <i data-lucide="calendar-check-2" class="w-5 h-5"></i>
+            </div>
+          </div>
+          <div class="flex items-baseline justify-between">
+            <p id="kpiAttendanceAvg" class="text-2xl sm:text-3xl font-extrabold text-emerald-700">0.00%</p>
+            <span id="kpiAttendanceSub" class="text-xs font-medium text-slate-500">Gabungan Semt 1 &amp; 2</span>
+          </div>
+          <div class="mt-3 w-full bg-slate-100 rounded-full h-2 overflow-hidden">
+            <div id="kpiAttendanceBar" class="bg-emerald-500 h-2 rounded-full transition-all duration-500" style="width: 0%"></div>
+          </div>
+        </div>
+
+        <!-- KPI 3: Siswa Tuntas vs Perlu Perhatian -->
+        <div class="bg-white rounded-2xl p-5 shadow-card hover:shadow-card-hover transition border border-slate-200/70">
+          <div class="flex items-center justify-between mb-3">
+            <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Status Tuntas vs Perhatian</span>
+            <div class="w-10 h-10 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center">
+              <i data-lucide="alert-circle" class="w-5 h-5"></i>
+            </div>
+          </div>
+          <div class="flex items-center justify-between">
+            <div>
+              <span class="text-xs text-slate-500 block">Tuntas KKTP</span>
+              <span id="kpiTuntasCount" class="text-2xl font-extrabold text-emerald-600">0</span>
+            </div>
+            <div class="h-9 w-px bg-slate-200"></div>
+            <div class="text-right">
+              <span class="text-xs text-slate-500 block">Perlu Perhatian</span>
+              <span id="kpiAttentionCount" class="text-2xl font-extrabold text-rose-600">0</span>
+            </div>
+          </div>
+          <p class="text-[11px] text-slate-400 mt-2">Berdasarkan nilai rata-rata &lt; KKTP, kehadiran &lt; 85%, atau pelanggaran</p>
+        </div>
+
+        <!-- KPI 4: Total Siswa Aktif -->
+        <div class="bg-white rounded-2xl p-5 shadow-card hover:shadow-card-hover transition border border-slate-200/70">
+          <div class="flex items-center justify-between mb-3">
+            <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Peserta Didik Terpantau</span>
+            <div class="w-10 h-10 rounded-xl bg-indigo-100 text-indigo-700 flex items-center justify-center">
+              <i data-lucide="users" class="w-5 h-5"></i>
+            </div>
+          </div>
+          <div class="flex items-baseline justify-between">
+            <p id="kpiTotalStudents" class="text-2xl sm:text-3xl font-extrabold text-slate-900">0</p>
+            <span id="kpiMajorSummary" class="text-xs font-semibold text-indigo-700 bg-indigo-50 px-2.5 py-1 rounded-lg">4 Jurusan Kriya</span>
+          </div>
+          <p class="text-[11px] text-slate-400 mt-2">SMK • Program Karya Digital Sulsel</p>
+        </div>
+      </div>
+
+      <!-- Quick Charts Grid on Overview -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <div class="lg:col-span-7 bg-white rounded-2xl p-5 shadow-card border border-slate-200/70">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+            <div>
+              <h2 class="text-base font-bold text-slate-900">Perbandingan Nilai Rata-Rata Siswa (Semt 1 vs Semt 2)</h2>
+              <p class="text-xs text-slate-500">Garis putus-putus menunjukkan ambang batas KKTP aktif</p>
+            </div>
+            <span class="text-xs font-semibold px-2.5 py-1 rounded-lg bg-sky-50 text-sky-700">Tren Individu</span>
+          </div>
+          <div class="relative h-72 sm:h-80 w-full">
+            <canvas id="overviewScoresChart"></canvas>
+          </div>
+        </div>
+
+        <div class="lg:col-span-5 bg-white rounded-2xl p-5 shadow-card border border-slate-200/70">
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <h2 class="text-base font-bold text-slate-900">Distribusi Kehadiran &amp; Ketidakhadiran</h2>
+              <p class="text-xs text-slate-500">Komposisi Hadir, Sakit, Izin, dan Alfa (S/I/A)</p>
+            </div>
+            <span class="text-xs font-semibold px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700">Absensi</span>
+          </div>
+          <div class="relative h-72 sm:h-80 w-full flex items-center justify-center">
+            <canvas id="overviewAttendanceChart"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- Ringkasan Rata-Rata Per Konsentrasi Keahlian (Jurusan) -->
+      <div class="bg-white rounded-2xl p-5 shadow-card border border-slate-200/70">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <div>
+            <h2 class="text-base font-bold text-slate-900">Ringkasan Performa per Konsentrasi Keahlian SMK</h2>
+            <p class="text-xs text-slate-500">Kriya Logam, Kriya Batik dan Tekstil, Kriya Kulit, Kriya Kayu (serta jurusan data unggahan)</p>
+          </div>
+        </div>
+        <div id="majorCardsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"></div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: TREN AKADEMIK ==================== -->
+    <section id="tab-academic" class="tab-panel hidden space-y-6">
+      <!-- Grafik Perbandingan Nilai Rata-Rata Per Siswa -->
+      <div class="bg-white rounded-2xl p-5 shadow-card border border-slate-200/70">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4">
+          <div>
+            <h2 class="text-base sm:text-lg font-bold text-slate-900">Grafik Nilai Rata-Rata Semester 1 vs Semester 2 per Siswa</h2>
+            <p class="text-xs text-slate-500">Bandingkan perkembangan nilai rata-rata tiap peserta didik pada filter aktif</p>
+          </div>
+          <div class="flex items-center gap-3 text-xs">
+            <span class="inline-flex items-center gap-1.5 font-medium text-slate-700"><span class="w-3 h-3 rounded-sm bg-sky-600"></span> Semester 1</span>
+            <span class="inline-flex items-center gap-1.5 font-medium text-slate-700"><span class="w-3 h-3 rounded-sm bg-emerald-500"></span> Semester 2</span>
+          </div>
+        </div>
+        <div class="relative h-80 sm:h-96 w-full">
+          <canvas id="academicStudentChart"></canvas>
+        </div>
+      </div>
+
+      <!-- Grafik Nilai Rata-Rata per Mata Pelajaran -->
+      <div class="bg-white rounded-2xl p-5 shadow-card border border-slate-200/70">
+        <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3 mb-4">
+          <div>
+            <h2 class="text-base sm:text-lg font-bold text-slate-900">Grafik Nilai Rata-Rata per Mata Pelajaran</h2>
+            <p class="text-xs text-slate-500">Mencakup mata pelajaran umum &amp; kejuruan SMK (PAI, Pancasila, B. Indonesia, B. Inggris, Mulok, Matematika, Sejarah, IPAS, PJOK, Informatika, Seni Rupa, Dasar-Dasar DPK / DDDPK / KKA)</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <label for="subjectScopeSelect" class="text-xs font-semibold text-slate-600">Fokus Siswa:</label>
+            <select id="subjectScopeSelect" class="px-3 py-1.5 text-xs sm:text-sm rounded-xl border border-slate-300 bg-white font-medium text-slate-800 outline-none focus:border-sky-600">
+              <option value="ALL_FILTERED">Rata-Rata Semua Siswa Terfilter</option>
+            </select>
+          </div>
+        </div>
+        <div class="relative h-80 sm:h-96 w-full">
+          <canvas id="academicSubjectChart"></canvas>
+        </div>
+      </div>
+
+      <!-- Tabel Rekap Nilai Akademik Lengkap -->
+      <div class="bg-white rounded-2xl p-5 shadow-card border border-slate-200/70">
+        <h3 class="text-base font-bold text-slate-900 mb-3">Tabel Ringkasan Nilai &amp; Selisih Perkembangan</h3>
+        <div class="overflow-x-auto custom-scrollbar">
+          <table class="min-w-full text-left border-collapse text-xs sm:text-sm">
+            <thead>
+              <tr class="bg-slate-50 border-b border-slate-200 text-slate-600 font-semibold">
+                <th class="py-3 px-3">No</th>
+                <th class="py-3 px-3">Nama Peserta Didik</th>
+                <th class="py-3 px-3">NISN</th>
+                <th class="py-3 px-3">Jurusan</th>
+                <th class="py-3 px-3 text-right">Avg Semt 1</th>
+                <th class="py-3 px-3 text-right">Avg Semt 2</th>
+                <th class="py-3 px-3 text-right">Selisih</th>
+                <th class="py-3 px-3 text-center">Status KKTP</th>
+              </tr>
+            </thead>
+            <tbody id="academicTableBody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: TINGKAT KEHADIRAN ==================== -->
+    <section id="tab-attendance" class="tab-panel hidden space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <!-- Diagram Donat/Pie Komposisi Kehadiran -->
+        <div class="lg:col-span-5 bg-white rounded-2xl p-5 shadow-card border border-slate-200/70">
+          <div class="mb-3">
+            <h2 class="text-base font-bold text-slate-900">Komposisi Hadir, Sakit, Izin &amp; Alfa</h2>
+            <p class="text-xs text-slate-500">Akumulasi rekap kehadiran pada semester terpilih</p>
+          </div>
+          <div class="relative h-72 w-full flex items-center justify-center">
+            <canvas id="attendanceDoughnutChart"></canvas>
+          </div>
+          <div id="attendanceBreakdownPills" class="mt-4 grid grid-cols-2 sm:grid-cols-4 gap-2 text-center text-xs"></div>
+        </div>
+
+        <!-- Grafik Bar Persentase Kehadiran per Siswa / Jurusan -->
+        <div class="lg:col-span-7 bg-white rounded-2xl p-5 shadow-card border border-slate-200/70">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div>
+              <h2 class="text-base font-bold text-slate-900">Persentase Kehadiran (%) per Peserta Didik</h2>
+              <p class="text-xs text-slate-500">Perbandingan persentase kehadiran Semester 1 dan Semester 2</p>
+            </div>
+          </div>
+          <div class="relative h-80 w-full">
+            <canvas id="attendanceBarChart"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tabel Detail Kehadiran S/I/A & Persentase -->
+      <div class="bg-white rounded-2xl p-5 shadow-card border border-slate-200/70">
+        <h3 class="text-base font-bold text-slate-900 mb-3">Rekapitulasi Kehadiran (Sakit, Izin, Alfa &amp; Persentase)</h3>
+        <div class="overflow-x-auto custom-scrollbar">
+          <table class="min-w-full text-left border-collapse text-xs sm:text-sm">
+            <thead>
+              <tr class="bg-slate-50 border-b border-slate-200 text-slate-600 font-semibold">
+                <th class="py-3 px-3">Nama Siswa</th>
+                <th class="py-3 px-3">Jurusan</th>
+                <th class="py-3 px-3 text-center">Semt 1 (S/I/A)</th>
+                <th class="py-3 px-3 text-center">Hadir Semt 1</th>
+                <th class="py-3 px-3 text-center">% Semt 1</th>
+                <th class="py-3 px-3 text-center">Semt 2 (S/I/A)</th>
+                <th class="py-3 px-3 text-center">Hadir Semt 2</th>
+                <th class="py-3 px-3 text-center">% Semt 2</th>
+              </tr>
+            </thead>
+            <tbody id="attendanceTableBody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 4: PANEL REKOMENDASI & TINDAK LANJUT ==================== -->
+    <section id="tab-followup" class="tab-panel hidden space-y-6">
+      <!-- Filter Khusus Tindak Lanjut & Tombol Ekspor -->
+      <div class="bg-white rounded-2xl p-5 shadow-card border border-slate-200/70">
+        <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+          <div>
+            <h2 class="text-base sm:text-lg font-bold text-slate-900">Panel Rekomendasi &amp; Tindak Lanjut Guru Wali / BK</h2>
+            <p class="text-xs text-slate-500">Identifikasi siswa dengan nilai di bawah KKTP, kehadiran rendah (&lt;85%), atau catatan pelanggaran/perhatian khusus</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <select id="followupFilterMode" class="px-3 py-2 text-xs sm:text-sm rounded-xl border border-slate-300 bg-white font-medium text-slate-800 outline-none focus:border-sky-600">
+              <option value="NEED_ACTION">Perlu Perhatian / Tindak Lanjut</option>
+              <option value="ALL">Tampilkan Semua Siswa Terfilter</option>
+              <option value="BELOW_KKTP">Nilai Rata-Rata di Bawah KKTP</option>
+              <option value="LOW_ATTENDANCE">Kehadiran &lt; 85% atau Alfa Tinggi</option>
+              <option value="HAS_VIOLATION">Memiliki Catatan Pelanggaran Semt 1</option>
+            </select>
+
+            <button id="btnExportFollowup" type="button" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-sky-700 hover:bg-sky-800 text-white transition shadow-sm">
+              <i data-lucide="file-down" class="w-4 h-4"></i>
+              <span>Ekspor Laporan Tindak Lanjut (.xlsx)</span>
+            </button>
+
+            <button id="btnPrintReport" type="button" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 transition">
+              <i data-lucide="printer" class="w-4 h-4"></i>
+              <span>Cetak</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Cards Daftar Siswa & Detail Profil Lengkap -->
+      <div id="followupCardsContainer" class="grid grid-cols-1 md:grid-cols-2 gap-5"></div>
+    </section>
+
+  </main>
+
+  <!-- Modal Detail Profil Lengkap Siswa -->
+
+  <!-- Modal Input Manual Peserta Didik -->
+  <div id="manualEntryModal" class="fixed inset-0 z-[60] hidden items-center justify-center bg-slate-950/70 backdrop-blur-sm p-3 sm:p-5 no-print">
+    <div class="bg-white rounded-2xl max-w-5xl w-full max-h-[94vh] overflow-y-auto shadow-2xl border border-slate-200 custom-scrollbar">
+      <div class="sticky top-0 z-10 bg-gradient-to-r from-navy-900 to-sky-800 text-white px-5 py-4 flex items-center justify-between">
+        <div><span class="text-[11px] uppercase tracking-wider text-cyan-200 font-bold">Manajemen Data</span><h3 class="text-lg font-extrabold">Input / Perbarui Data Peserta Didik</h3><p class="text-xs text-cyan-100">Isi identitas, nilai, kehadiran, pelanggaran, dan catatan wali kelas.</p></div>
+        <button id="closeManualEntry" type="button" class="p-2 rounded-xl bg-white/10 hover:bg-white/20"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <form id="manualEntryForm" class="p-5 space-y-5">
+        <div class="rounded-xl border border-slate-200 p-4">
+          <h4 class="font-bold text-slate-800 mb-3">A. Identitas Peserta Didik</h4>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+            <label class="text-xs font-semibold text-slate-600">Nama lengkap *<input required name="name" class="mt-1 w-full rounded-lg border border-slate-300 p-2.5 text-sm font-normal" placeholder="Nama peserta didik"></label>
+            <label class="text-xs font-semibold text-slate-600">NISN *<input required name="nisn" class="mt-1 w-full rounded-lg border border-slate-300 p-2.5 text-sm font-normal" placeholder="Nomor NISN"></label>
+            <label class="text-xs font-semibold text-slate-600">Konsentrasi keahlian / Jurusan<input name="major" class="mt-1 w-full rounded-lg border border-slate-300 p-2.5 text-sm font-normal" placeholder="Contoh: KRIYA LOGAM"></label>
+            <label class="text-xs font-semibold text-slate-600">Asal daerah<input name="origin" class="mt-1 w-full rounded-lg border border-slate-300 p-2.5 text-sm font-normal"></label>
+            <label class="text-xs font-semibold text-slate-600">Tempat, tanggal lahir<input name="pobDob" class="mt-1 w-full rounded-lg border border-slate-300 p-2.5 text-sm font-normal" placeholder="Gowa, 1 Januari 2010"></label>
+            <label class="text-xs font-semibold text-slate-600">Umur<input name="age" type="number" min="1" max="100" class="mt-1 w-full rounded-lg border border-slate-300 p-2.5 text-sm font-normal" placeholder="16"></label>
+          </div>
+          <p class="mt-2 text-[11px] text-slate-500">Jika NISN sudah ada, data siswa tersebut akan diperbarui, bukan dibuat sebagai duplikat.</p>
+        </div>
+        <div id="manualSemesterForms" class="grid grid-cols-1 lg:grid-cols-2 gap-4"></div>
+        <div class="flex flex-wrap justify-end gap-2 border-t border-slate-200 pt-4">
+          <button id="cancelManualEntry" type="button" class="px-4 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold text-slate-700 hover:bg-slate-50">Batal</button>
+          <button type="submit" class="px-5 py-2.5 rounded-xl bg-sky-700 hover:bg-sky-800 text-white text-sm font-bold shadow">Simpan dan Analisis Data</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="studentModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/60 backdrop-blur-xs p-4 no-print">
+    <div class="bg-white rounded-2xl max-w-3xl w-full max-h-[90vh] overflow-y-auto shadow-2xl border border-slate-200 custom-scrollbar">
+      <div class="sticky top-0 bg-gradient-to-r from-navy-900 to-sky-800 text-white px-6 py-4 flex items-center justify-between rounded-t-2xl">
+        <div>
+          <span id="modalMajorBadge" class="text-[11px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-cyan-400/20 text-cyan-200 border border-cyan-300/30">JURUSAN</span>
+          <h3 id="modalStudentName" class="text-lg sm:text-xl font-extrabold mt-1">Nama Siswa</h3>
+          <p id="modalStudentMeta" class="text-xs text-cyan-100">NISN • TTL • Umur • Asal</p>
+        </div>
+        <button id="closeModalBtn" type="button" class="p-2 rounded-xl bg-white/10 hover:bg-white/20 text-white transition">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div id="modalStudentBody" class="p-6 space-y-5 text-sm"></div>
+    </div>
+  </div>
+
+  <!-- Footer LK-1 -->
+  <footer class="bg-white border-t border-slate-200 py-5 mt-8 no-print">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500">
+      <div>
+        <strong class="text-slate-700">Dashboard Visualisasi Data Perkembangan Belajar Siswa</strong> • Jenjang SMK • Program 10.000 Karya Digital Guru 2026 (Dinas Pendidikan Provinsi Sulawesi Selatan)
+      </div>
+      <div>
+        Penyusun Idea Card (LK-1): <strong class="text-slate-700">Khaerunnisa</strong>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Complete Application Logic -->
+  <script>
+    (function () {
+      "use strict";
+
+      // =========================================================================
+      // 1. DEFAULT DATASET: 19 SISWA SMK DARI "SALINAN DATA KARYA DIGITAL"
+      // =========================================================================
+      // Catatan: Mata pelajaran Semt 1 memiliki 12 mapel (termasuk Dasar-Dasar DPK)
+      // dan Semt 2 memiliki 13 mapel (termasuk DDDPK dan KKA) sesuai dokumen.
+      const DEFAULT_STUDENTS = [
+        {
+          no: 1,
+          name: "ADNAN FHARISQI IJ",
+          nisn: "102889414",
+          major: "KRIYA LOGAM",
+          origin: "Gowa",
+          pobDob: "Gowa, 26 Juli 2010",
+          age: 16,
+          sem1: {
+            avg: 82.83333333,
+            sick: 2, izin: 1, alpha: 0, present: 57, pct: 0.95,
+            violation: "Tidak Ada",
+            note: "Ananda menunjukkan sikap yang baik, rajin, disiplin, dan bertanggung jawab dalam mengikuti pembelajaran. Pertahankan prestasi dan semangat belajarnya.",
+            subjects: {
+              "PAI": 90, "Pancasila": 80, "B. Indonesia": 82, "B. Inggris": 74,
+              "Mulok": 86, "Matematika": 85, "Sejarah": 85, "IPAS": 84,
+              "PJOK": 81, "Informatika": 78, "Seni Rupa": 85, "Dasar-Dasar DPK": 84
+            }
+          },
+          sem2: {
+            avg: 85.69230769,
+            sick: 2, izin: 0, alpha: 1, present: 57, pct: 0.95,
+            note: "Ananda menunjukkan sikap yang baik, rajin, disiplin, dan bertanggung jawab dalam mengikuti pembelajaran. Pertahankan prestasi dan semangat belajarnya.",
+            subjects: {
+              "PAI": 88, "Pend. Pancasila": 80, "Bhs Indonesia": 87, "Bhs Inggris": 79,
+              "Mulok": 85, "Matematika": 80, "Sejarah": 90, "Projek IPAS": 88,
+              "PJOK": 90, "Informatika": 88, "Seni Rupa": 89, "DDDPK": 90, "KKA": 80
+            }
+          }
+        },
+        {
+          no: 2,
+          name: "AFDAL YUDA SAKTI",
+          nisn: "102561612",
+          major: "KRIYA LOGAM",
+          origin: "Gowa",
+          pobDob: "Gowa, 4 Juli 2010",
+          age: 16,
+          sem1: {
+            avg: 79.41666667,
+            sick: 0, izin: 2, alpha: 9, present: 49, pct: 0.8166666667,
+            violation: "Tidak Masuk Sekolah Tanpa Surat Izin dari Orang Tua atau Keterangan Sakit",
+            note: "Ananda memiliki kemauan belajar dan sikap yang positif. Perlu meningkatkan konsentrasi, latihan, dan ketekunan agar dapat mencapai hasil belajar yang lebih optimal.",
+            subjects: {
+              "PAI": 70, "Pancasila": 80, "B. Indonesia": 80, "B. Inggris": 70,
+              "Mulok": 86, "Matematika": 85, "Sejarah": 79, "IPAS": 80,
+              "PJOK": 76, "Informatika": 86, "Seni Rupa": 80, "Dasar-Dasar DPK": 81
+            }
+          },
+          sem2: {
+            avg: 82.0,
+            sick: 0, izin: 0, alpha: 3, present: 57, pct: 0.95,
+            note: "Ananda menunjukkan sikap yang baik, rajin, disiplin, dan bertanggung jawab dalam mengikuti pembelajaran. Pertahankan prestasi dan semangat belajarnya.",
+            subjects: {
+              "PAI": 85, "Pend. Pancasila": 85, "Bhs Indonesia": 78, "Bhs Inggris": 75,
+              "Mulok": 86, "Matematika": 80, "Sejarah": 88, "Projek IPAS": 84,
+              "PJOK": 88, "Informatika": 87, "Seni Rupa": 70, "DDDPK": 85, "KKA": 75
+            }
+          }
+        },
+        {
+          no: 3,
+          name: "AL FAHMI NUR RISWAN",
+          nisn: "103306347",
+          major: "KRIYA LOGAM",
+          origin: "Gowa",
+          pobDob: "Sungguminasa, 5 September 2010",
+          age: 16,
+          sem1: {
+            avg: 75.5,
+            sick: 4, izin: 1, alpha: 9, present: 46, pct: 0.7666666667,
+            violation: "Tidak Masuk Sekolah Tanpa Surat Izin dari Orang Tua atau Keterangan Sakit, Bermain game dan mengabaikan tugas dari guru mata pelajaran",
+            note: "Ananda memiliki kemauan belajar dan sikap yang positif. Perlu meningkatkan konsentrasi, latihan, dan ketekunan agar dapat mencapai hasil belajar yang lebih optimal.",
+            subjects: {
+              "PAI": 90, "Pancasila": 70, "B. Indonesia": 70, "B. Inggris": 79,
+              "Mulok": 79, "Matematika": 70, "Sejarah": 70, "IPAS": 78,
+              "PJOK": 75, "Informatika": 75, "Seni Rupa": 72, "Dasar-Dasar DPK": 78
+            }
+          },
+          sem2: {
+            avg: 77.38461538,
+            sick: 4, izin: 0, alpha: 10, present: 46, pct: 0.7666666667,
+            note: "Ananda memiliki kemauan belajar dan sikap yang positif. Perlu meningkatkan konsentrasi, latihan, dan ketekunan agar dapat mencapai hasil belajar yang lebih optimal.",
+            subjects: {
+              "PAI": 89, "Pend. Pancasila": 82, "Bhs Indonesia": 73, "Bhs Inggris": 74,
+              "Mulok": 85, "Matematika": 80, "Sejarah": 86, "Projek IPAS": 70,
+              "PJOK": 80, "Informatika": 70, "Seni Rupa": 70, "DDDPK": 77, "KKA": 70
+            }
+          }
+        },
+        {
+          no: 4,
+          name: "ALYA NUR FADIYAH",
+          nisn: "102335040",
+          major: "KRIYA BATIK DAN TEKSTIL",
+          origin: "Gowa",
+          pobDob: "Sungguminasa, 22 April 2010",
+          age: 16,
+          sem1: {
+            avg: 82.41666667,
+            sick: 1, izin: 0, alpha: 4, present: 55, pct: 0.9166666667,
+            violation: "Memakai Riasan Wajah (Make Up) yang mencolok",
+            note: "Ananda menunjukkan sikap yang baik, rajin, disiplin, dan bertanggung jawab dalam mengikuti pembelajaran. Pertahankan prestasi dan semangat belajarnya.",
+            subjects: {
+              "PAI": 85, "Pancasila": 80, "B. Indonesia": 82, "B. Inggris": 70,
+              "Mulok": 85, "Matematika": 85, "Sejarah": 84, "IPAS": 87,
+              "PJOK": 81, "Informatika": 83, "Seni Rupa": 85, "Dasar-Dasar DPK": 82
+            }
+          },
+          sem2: {
+            avg: 84.92307692,
+            sick: 0, izin: 0, alpha: 1, present: 59, pct: 0.9833333333,
+            note: "Ananda menunjukkan sikap yang baik, rajin, disiplin, dan bertanggung jawab dalam mengikuti pembelajaran. Pertahankan prestasi dan semangat belajarnya.",
+            subjects: {
+              "PAI": 87, "Pend. Pancasila": 88, "Bhs Indonesia": 85, "Bhs Inggris": 74,
+              "Mulok": 87, "Matematika": 85, "Sejarah": 90, "Projek IPAS": 75,
+              "PJOK": 90, "Informatika": 90, "Seni Rupa": 93, "DDDPK": 73, "KKA": 87
+            }
+          }
+        },
+        {
+          no: 5,
+          name: "DEWI PUTRI TARDINA",
+          nisn: "94501834",
+          major: "KRIYA BATIK DAN TEKSTIL",
+          origin: "Sinjai",
+          pobDob: "Sinjai, 24 November 2009",
+          age: 15,
+          sem1: {
+            avg: 84.25,
+            sick: 4, izin: 6, alpha: 4, present: 46, pct: 0.7666666667,
+            violation: "Tidak Ada",
+            note: "Ananda menunjukkan sikap yang baik, rajin, disiplin, dan bertanggung jawab dalam mengikuti pembelajaran. Pertahankan prestasi dan semangat belajarnya.",
+            subjects: {
+              "PAI": 90, "Pancasila": 84, "B. Indonesia": 83, "B. Inggris": 82,
+              "Mulok": 85, "Matematika": 85, "Sejarah": 85, "IPAS": 88,
+              "PJOK": 79, "Informatika": 81, "Seni Rupa": 85, "Dasar-Dasar DPK": 84
+            }
+          },
+          sem2: {
+            avg: 83.84615385,
+            sick: 4, izin: 1, alpha: 9, present: 46, pct: 0.7666666667,
+            note: "Ananda menunjukkan sikap yang baik, rajin, disiplin, dan bertanggung jawab dalam mengikuti pembelajaran. Pertahankan prestasi dan semangat belajarnya.",
+            subjects: {
+              "PAI": 89, "Pend. Pancasila": 85, "Bhs Indonesia": 85, "Bhs Inggris": 82,
+              "Mulok": 86, "Matematika": 80, "Sejarah": 90, "Projek IPAS": 73,
+              "PJOK": 78, "Informatika": 90, "Seni Rupa": 86, "DDDPK": 78, "KKA": 88
+            }
+          }
+        },
+        {
+          no: 6,
+          name: "FUTRIANA",
+          nisn: "108069973",
+          major: "KRIYA KULIT",
+          origin: "Gowa",
+          pobDob: "Gowa, 4 Juli 2010",
+          age: 16,
+          sem1: {
+            avg: 85.08333333,
+            sick: 0, izin: 0, alpha: 2, present: 58, pct: 0.9666666667,
+            violation: "Tidak Ada",
+            note: "Ananda menunjukkan sikap yang baik, rajin, disiplin, dan bertanggung jawab dalam mengikuti pembelajaran. Pertahankan prestasi dan semangat belajarnya.",
+            subjects: {
+              "PAI": 90, "Pancasila": 85, "B. Indonesia": 85, "B. Inggris": 84,
+              "Mulok": 86, "Matematika": 85, "Sejarah": 86, "IPAS": 91,
+              "PJOK": 80, "Informatika": 79, "Seni Rupa": 85, "Dasar-Dasar DPK": 85
+            }
+          },
+          sem2: {
+            avg: 87.0,
+            sick: 2, izin: 2, alpha: 7, present: 49, pct: 0.8166666667,
+            note: "Ananda menunjukkan sikap yang baik, rajin, disiplin, dan bertanggung jawab dalam mengikuti pembelajaran. Pertahankan prestasi dan semangat belajarnya.",
+            subjects: {
+              "PAI": 87, "Pend. Pancasila": 88, "Bhs Indonesia": 88, "Bhs Inggris": 85,
+              "Mulok": 88, "Matematika": 80, "Sejarah": 90, "Projek IPAS": 90,
+              "PJOK": 88, "Informatika": 89, "Seni Rupa": 93, "DDDPK": 75, "KKA": 90
+            }
+          }
+        },
+        {
+          no: 7,
+          name: "HAMDI FAREL",
+          nisn: "107351969",
+          major: "KRIYA KAYU",
+          origin: "Gowa",
+          pobDob: "Gowa, 19 April 2010",
+          age: 16,
+          sem1: {
+            avg: 83.08333333,
+            sick: 2, izin: 1, alpha: 0, present: 57, pct: 0.95,
+            violation: "Tidak Ada",
+            note: "Ananda menunjukkan sikap yang baik, rajin, disiplin, dan bertanggung jawab dalam mengikuti pembelajaran. Pertahankan prestasi dan semangat belajarnya.",
+            subjects: {
+              "PAI": 89, "Pancasila": 85, "B. Indonesia": 82, "B. Inggris": 74,
+              "Mulok": 86, "Matematika": 85, "Sejarah": 85, "IPAS": 84,
+              "PJOK": 80, "Informatika": 78, "Seni Rupa": 85, "Dasar-Dasar DPK": 84
+            }
+          },
+          sem2: {
+            avg: 87.15384615,
+            sick: 1, izin: 0, alpha: 0, present: 59, pct: 0.9833333333,
+            note: "Ananda menunjukkan sikap yang baik, rajin, disiplin, dan bertanggung jawab dalam mengikuti pembelajaran. Pertahankan prestasi dan semangat belajarnya.",
+            subjects: {
+              "PAI": 88, "Pend. Pancasila": 89, "Bhs Indonesia": 80, "Bhs Inggris": 79,
+              "Mulok": 84, "Matematika": 85, "Sejarah": 88, "Projek IPAS": 95,
+              "PJOK": 88, "Informatika": 89, "Seni Rupa": 90, "DDDPK": 88, "KKA": 90
+            }
+          }
+        },
+        {
+          no: 8,
+          name: "M FAHREZA MAHMUD AL IDRUS",
+          nisn: "106960902",
+          major: "KRIYA BATIK DAN TEKSTIL",
+          origin: "Makassar",
+          pobDob: "Makassar, 14 Januari 2010",
+          age: 16,
+          sem1: {
+            avg: 83.91666667,
+            sick: 0, izin: 0, alpha: 4, present: 56, pct: 0.9333333333,
+            violation: "Tidak Ada",
+            note: "Ananda menunjukkan sikap yang baik, rajin, disiplin, dan bertanggung jawab dalam mengikuti pembelajaran. Pertahankan prestasi dan semangat belajarnya.",
+            subjects: {
+              "PAI": 80, "Pancasila": 83, "B. Indonesia": 85, "B. Inggris": 84,
+              "Mulok": 82, "Matematika": 87, "Sejarah": 86, "IPAS": 90,
+              "PJOK": 80, "Informatika": 83, "Seni Rupa": 85, "Dasar-Dasar DPK": 82
+            }
+          },
+          sem2: {
+            avg: 87.53846154,
+            sick: 4, izin: 0, alpha: 3, present: 53, pct: 0.8833333333,
+            note: "Ananda menunjukkan sikap yang baik, rajin, disiplin, dan bertanggung jawab dalam mengikuti pembelajaran. Pertahankan prestasi dan semangat belajarnya.",
+            subjects: {
+              "PAI": 87, "Pend. Pancasila": 88, "Bhs Indonesia": 87, "Bhs Inggris": 84,
+              "Mulok": 86, "Matematika": 85, "Sejarah": 88, "Projek IPAS": 91,
+              "PJOK": 86, "Informatika": 89, "Seni Rupa": 90, "DDDPK": 87, "KKA": 90
+            }
+          }
+        },
+        {
+          no: 9,
+          name: "MUH. AL QADRY",
+          nisn: "103096628",
+          major: "KRIYA KAYU",
+          origin: "Gowa",
+          pobDob: "Pattiro, 28 Februari 2010",
+          age: 16,
+          sem1: {
+            avg: 74.66666667,
+            sick: 3, izin: 3, alpha: 8, present: 46, pct: 0.7666666667,
+            violation: "Tidak Hadir tanpa keterangan, Tidak menggunakan seragam sesuai ketentuan dan atribut tidak lengkap.",
+            note: "Ananda memiliki kemauan belajar dan sikap yang positif. Perlu meningkatkan konsentrasi, latihan, dan ketekunan agar dapat mencapai hasil belajar yang lebih optimal.",
+            subjects: {
+              "PAI": 70, "Pancasila": 80, "B. Indonesia": 71, "B. Inggris": 75,
+              "Mulok": 78, "Matematika": 80, "Sejarah": 73, "IPAS": 75,
+              "PJOK": 77, "Informatika": 70, "Seni Rupa": 72, "Dasar-Dasar DPK": 75
+            }
+          },
+          sem2: {
+            avg: 72.61538462,
+            sick: 3, izin: 0, alpha: 4, present: 53, pct: 0.8833333333,
+            note: "Ananda memiliki kemauan belajar dan sikap yang positif. Perlu meningkatkan konsentrasi, latihan, dan ketekunan agar dapat mencapai hasil belajar yang lebih optimal.",
+            subjects: {
+              "PAI": 70, "Pend. Pancasila": 80, "Bhs Indonesia": 70, "Bhs Inggris": 75,
+              "Mulok": 70, "Matematika": 70, "Sejarah": 70, "Projek IPAS": 85,
+              "PJOK": 72, "Informatika": 70, "Seni Rupa": 70, "DDDPK": 70, "KKA": 72
+            }
+          }
+        },
+        {
+          no: 10,
+          name: "MUH. ARYA A.",
+          nisn: "103197691",
+          major: "KRIYA KULIT",
+          origin: "Makassar",
+          pobDob: "Makassar, 25 Juli 2010",
+          age: 16,
+          sem1: {
+            avg: 73.66666667,
+            sick: 1, izin: 0, alpha: 4, present: 55, pct: 0.9166666667,
+            violation: "Tidak menggunakan seragam sesuai ketentuan, atribut tidak lengkap, tidak memakai identitas sekolah.",
+            note: "Ananda memiliki kemauan belajar dan sikap yang positif. Perlu meningkatkan konsentrasi, latihan, dan ketekunan agar dapat mencapai hasil belajar yang lebih optimal.",
+            subjects: {
+              "PAI": 85, "Pancasila": 70, "B. Indonesia": 70, "B. Inggris": 70,
+              "Mulok": 70, "Matematika": 80, "Sejarah": 70, "IPAS": 81,
+              "PJOK": 75, "Informatika": 80, "Seni Rupa": 50, "Dasar-Dasar DPK": 83
+            }
+          },
+          sem2: {
+            avg: 79.69230769,
+            sick: 0, izin: 0, alpha: 4, present: 56, pct: 0.9333333333,
+            note: "Ananda memiliki kemauan belajar dan sikap yang positif. Perlu meningkatkan konsentrasi, latihan, dan ketekunan agar dapat mencapai hasil belajar yang lebih optimal.",
+            subjects: {
+              "PAI": 87, "Pend. Pancasila": 86, "Bhs Indonesia": 75, "Bhs Inggris": 74,
+              "Mulok": 84, "Matematika": 80, "Sejarah": 87, "Projek IPAS": 70,
+              "PJOK": 86, "Informatika": 75, "Seni Rupa": 72, "DDDPK": 70, "KKA": 90
+            }
+          }
+        },
+        {
+          no: 11,
+          name: "MUH. DAFRIANSYAH",
+          nisn: "107110190",
+          major: "KRIYA KAYU",
+          origin: "Gowa",
+          pobDob: "Sungguminasa, 14 April 2010",
+          age: 16,
+          sem1: {
+            avg: 70.16666667,
+            sick: 0, izin: 2, alpha: 10, present: 48, pct: 0.8,
+            violation: "Membawa Vape dan beberapa kali tidak hadir tanpa keterangan",
+            note: "Ananda memiliki kemauan belajar dan sikap yang positif. Perlu meningkatkan konsentrasi, latihan, dan ketekunan agar dapat mencapai hasil belajar yang lebih optimal.",
+            subjects: {
+              "PAI": 70, "Pancasila": 80, "B. Indonesia": 69, "B. Inggris": 56,
+              "Mulok": 69, "Matematika": 70, "Sejarah": 75, "IPAS": 73,
+              "PJOK": 69, "Informatika": 77, "Seni Rupa": 68, "Dasar-Dasar DPK": 66
+            }
+          },
+          sem2: {
+            avg: 82.38461538,
+            sick: 1, izin: 1, alpha: 3, present: 55, pct: 0.9166666667,
+            note: "Ananda menunjukkan sikap yang baik, rajin, disiplin, dan bertanggung jawab dalam mengikuti pembelajaran. Pertahankan prestasi dan semangat belajarnya.",
+            subjects: {
+              "PAI": 89, "Pend. Pancasila": 87, "Bhs Indonesia": 75, "Bhs Inggris": 72,
+              "Mulok": 89, "Matematika": 85, "Sejarah": 87, "Projek IPAS": 95,
+              "PJOK": 90, "Informatika": 79, "Seni Rupa": 73, "DDDPK": 80, "KKA": 70
+            }
+          }
+        },
+        {
+          no: 12,
+          name: "MUH. ILHAM",
+          nisn: "99907243",
+          major: "KRIYA KAYU",
+          origin: "Makassar",
+          pobDob: "Makassar, 29 Januari 2009",
+          age: 15,
+          sem1: {
+            avg: 73.83333333,
+            sick: 4, izin: 1, alpha: 10, present: 45, pct: 0.75,
+            violation: "Tidak Hadir tanpa keterangan, Tidak menggunakan seragam sesuai ketentuan dan atribut tidak lengkap.",
+            note: "Ananda memiliki kemauan belajar dan sikap yang positif. Perlu meningkatkan konsentrasi, latihan, dan ketekunan agar dapat mencapai hasil belajar yang lebih optimal.",
+            subjects: {
+              "PAI": 78, "Pancasila": 70, "B. Indonesia": 70, "B. Inggris": 70,
+              "Mulok": 70, "Matematika": 78, "Sejarah": 73, "IPAS": 82,
+              "PJOK": 73, "Informatika": 76, "Seni Rupa": 76, "Dasar-Dasar DPK": 70
+            }
+          },
+          sem2: {
+            avg: 76.38461538,
+            sick: 7, izin: 0, alpha: 11, present: 42, pct: 0.7,
+            note: "Ananda memiliki kemauan belajar dan sikap yang positif. Perlu meningkatkan konsentrasi, latihan, dan ketekunan agar dapat mencapai hasil belajar yang lebih optimal.",
+            subjects: {
+              "PAI": 70, "Pend. Pancasila": 70, "Bhs Indonesia": 75, "Bhs Inggris": 70,
+              "Mulok": 80, "Matematika": 80, "Sejarah": 86, "Projek IPAS": 81,
+              "PJOK": 73, "Informatika": 80, "Seni Rupa": 72, "DDDPK": 86, "KKA": 70
+            }
+          }
+        },
+        {
+          no: 13,
+          name: "MUH. RIZKY SAPUTRA",
+          nisn: "103121041",
+          major: "KRIYA KAYU",
+          origin: "Makassar",
+          pobDob: "Makassar, 2 April 2010",
+          age: 16,
+          sem1: {
+            avg: 77.0,
+            sick: 2, izin: 0, alpha: 13, present: 45, pct: 0.75,
+            violation: "Tidak Hadir tanpa keterangan, Tidak menggunakan seragam sesuai ketentuan dan atribut tidak lengkap.",
+            note: "Ananda memiliki kemauan belajar dan sikap yang positif. Perlu meningkatkan konsentrasi, latihan, dan ketekunan agar dapat mencapai hasil belajar yang lebih optimal.",
+            subjects: {
+              "PAI": 79, "Pancasila": 80, "B. Indonesia": 83, "B. Inggris": 70,
+              "Mulok": 70, "Matematika": 80, "Sejarah": 79, "IPAS": 83,
+              "PJOK": 70, "Informatika": 80, "Seni Rupa": 76, "Dasar-Dasar DPK": 74
+            }
+          },
+          sem2: {
+            avg: 81.61538462,
+            sick: 0, izin: 0, alpha: 3, present: 57, pct: 0.95,
+            note: "Ananda menunjukkan sikap yang baik, rajin, disiplin, dan bertanggung jawab dalam mengikuti pembelajaran. Pertahankan prestasi dan semangat belajarnya.",
+            subjects: {
+              "PAI": 87, "Pend. Pancasila": 89, "Bhs Indonesia": 87, "Bhs Inggris": 70,
+              "Mulok": 85, "Matematika": 80, "Sejarah": 88, "Projek IPAS": 95,
+              "PJOK": 86, "Informatika": 72, "Seni Rupa": 60, "DDDPK": 87, "KKA": 75
+            }
+          }
+        },
+        {
+          no: 14,
+          name: "NUR AIRAH PUTRI",
+          nisn: "102704346",
+          major: "KRIYA BATIK DAN TEKSTIL",
+          origin: "Gowa",
+          pobDob: "Manyampa, 3 Juni 2010",
+          age: 16,
+          sem1: {
+            avg: 83.08333333,
+            sick: 0, izin: 3, alpha: 0, present: 57, pct: 0.95,
+            violation: "Membawa barang yang dilarang sekolah seperti riasan (Make Up)",
+            note: "Ananda menunjukkan sikap yang baik, rajin, disiplin, dan bertanggung jawab dalam mengikuti pembelajaran. Pertahankan prestasi dan semangat belajarnya.",
+            subjects: {
+              "PAI": 90, "Pancasila": 82, "B. Indonesia": 83, "B. Inggris": 75,
+              "Mulok": 86, "Matematika": 89, "Sejarah": 85, "IPAS": 82,
+              "PJOK": 80, "Informatika": 78, "Seni Rupa": 85, "Dasar-Dasar DPK": 82
+            }
+          },
+          sem2: {
+            avg: 84.38461538,
+            sick: 2, izin: 3, alpha: 6, present: 49, pct: 0.8166666667,
+            note: "Ananda menunjukkan sikap yang baik, rajin, disiplin, dan bertanggung jawab dalam mengikuti pembelajaran. Pertahankan prestasi dan semangat belajarnya.",
+            subjects: {
+              "PAI": 89, "Pend. Pancasila": 70, "Bhs Indonesia": 85, "Bhs Inggris": 80,
+              "Mulok": 89, "Matematika": 85, "Sejarah": 90, "Projek IPAS": 82,
+              "PJOK": 85, "Informatika": 90, "Seni Rupa": 84, "DDDPK": 80, "KKA": 88
+            }
+          }
+        },
+        {
+          no: 15,
+          name: "NUR AMIRA",
+          nisn: "96786968",
+          major: "KRIYA KULIT",
+          origin: "Gowa",
+          pobDob: "Sungguminasa, 26 April 2010",
+          age: 16,
+          sem1: {
+            avg: 79.33333333,
+            sick: 2, izin: 1, alpha: 10, present: 47, pct: 0.7833333333,
+            violation: "Tidak Masuk Sekolah Tanpa Surat Izin dari Orang Tua atau Keterangan Sakit dan mengabaikan tugas dari guru mata pelajaran",
+            note: "Ananda memiliki kemauan belajar dan sikap yang positif. Perlu meningkatkan konsentrasi, latihan, dan ketekunan agar dapat mencapai hasil belajar yang lebih optimal.",
+            subjects: {
+              "PAI": 80, "Pancasila": 80, "B. Indonesia": 82, "B. Inggris": 70,
+              "Mulok": 86, "Matematika": 70, "Sejarah": 84, "IPAS": 82,
+              "PJOK": 76, "Informatika": 76, "Seni Rupa": 85, "Dasar-Dasar DPK": 81
+            }
+          },
+          sem2: {
+            avg: 84.76923077,
+            sick: 1, izin: 1, alpha: 13, present: 45, pct: 0.75,
+            note: "Ananda menunjukkan sikap yang baik, rajin, disiplin, dan bertanggung jawab dalam mengikuti pembelajaran. Pertahankan prestasi dan semangat belajarnya.",
+            subjects: {
+              "PAI": 87, "Pend. Pancasila": 88, "Bhs Indonesia": 78, "Bhs Inggris": 74,
+              "Mulok": 85, "Matematika": 80, "Sejarah": 88, "Projek IPAS": 86,
+              "PJOK": 85, "Informatika": 90, "Seni Rupa": 90, "DDDPK": 81, "KKA": 90
+            }
+          }
+        },
+        {
+          no: 16,
+          name: "NUR ATIFAH RUSLI",
+          nisn: "152711340",
+          major: "KRIYA BATIK DAN TEKSTIL",
+          origin: "Makassar",
+          pobDob: "Makassar, 31 Mei 2010",
+          age: 16,
+          sem1: {
+            avg: 74.66666667,
+            sick: 2, izin: 0, alpha: 14, present: 44, pct: 0.7333333333,
+            violation: "Tidak Masuk Sekolah Tanpa Surat Izin dari Orang Tua atau Keterangan Sakit dan mengabaikan tugas dari guru mata pelajaran",
+            note: "Ananda memiliki kemauan belajar dan sikap yang positif. Perlu meningkatkan konsentrasi, latihan, dan ketekunan agar dapat mencapai hasil belajar yang lebih optimal.",
+            subjects: {
+              "PAI": 82, "Pancasila": 79, "B. Indonesia": 70, "B. Inggris": 70,
+              "Mulok": 71, "Matematika": 70, "Sejarah": 85, "IPAS": 70,
+              "PJOK": 73, "Informatika": 84, "Seni Rupa": 72, "Dasar-Dasar DPK": 70
+            }
+          },
+          sem2: {
+            avg: 75.30769231,
+            sick: 4, izin: 1, alpha: 10, present: 45, pct: 0.75,
+            note: "Ananda memiliki kemauan belajar dan sikap yang positif. Perlu meningkatkan konsentrasi, latihan, dan ketekunan agar dapat mencapai hasil belajar yang lebih optimal.",
+            subjects: {
+              "PAI": 70, "Pend. Pancasila": 70, "Bhs Indonesia": 70, "Bhs Inggris": 74,
+              "Mulok": 82, "Matematika": 80, "Sejarah": 88, "Projek IPAS": 75,
+              "PJOK": 79, "Informatika": 79, "Seni Rupa": 72, "DDDPK": 70, "KKA": 70
+            }
+          }
+        },
+        {
+          no: 17,
+          name: "RAHMATUL IQRAM IRWAN",
+          nisn: "104112386",
+          major: "KRIYA KULIT",
+          origin: "Gowa",
+          pobDob: "Sungguminasa, 25 Mei 2010",
+          age: 16,
+          sem1: {
+            avg: 79.0,
+            sick: 2, izin: 2, alpha: 8, present: 48, pct: 0.8,
+            violation: "Tidak Masuk Sekolah Tanpa Surat Izin dari Orang Tua atau Keterangan Sakit",
+            note: "Ananda memiliki kemauan belajar dan sikap yang positif. Perlu meningkatkan konsentrasi, latihan, dan ketekunan agar dapat mencapai hasil belajar yang lebih optimal.",
+            subjects: {
+              "PAI": 88, "Pancasila": 82, "B. Indonesia": 78, "B. Inggris": 76,
+              "Mulok": 85, "Matematika": 78, "Sejarah": 80, "IPAS": 78,
+              "PJOK": 80, "Informatika": 80, "Seni Rupa": 73, "Dasar-Dasar DPK": 70
+            }
+          },
+          sem2: {
+            avg: 78.15384615,
+            sick: 4, izin: 0, alpha: 7, present: 49, pct: 0.8166666667,
+            note: "Ananda memiliki kemauan belajar dan sikap yang positif. Perlu meningkatkan konsentrasi, latihan, dan ketekunan agar dapat mencapai hasil belajar yang lebih optimal.",
+            subjects: {
+              "PAI": 70, "Pend. Pancasila": 80, "Bhs Indonesia": 76, "Bhs Inggris": 78,
+              "Mulok": 85, "Matematika": 80, "Sejarah": 85, "Projek IPAS": 87,
+              "PJOK": 75, "Informatika": 87, "Seni Rupa": 73, "DDDPK": 70, "KKA": 70
+            }
+          }
+        },
+        {
+          no: 18,
+          name: "SALSABILA ABIDIN PAJAMA",
+          nisn: "104259588",
+          major: "KRIYA BATIK DAN TEKSTIL",
+          origin: "Gowa",
+          pobDob: "Sungguminasa, 3 Oktober 2009",
+          age: 15,
+          sem1: {
+            avg: 85.0,
+            sick: 0, izin: 0, alpha: 0, present: 60, pct: 1.0,
+            violation: "Tidak Ada",
+            note: "Ananda menunjukkan sikap yang baik, rajin, disiplin, dan bertanggung jawab dalam mengikuti pembelajaran. Pertahankan prestasi dan semangat belajarnya.",
+            subjects: {
+              "PAI": 90, "Pancasila": 82, "B. Indonesia": 80, "B. Inggris": 83,
+              "Mulok": 85, "Matematika": 87, "Sejarah": 85, "IPAS": 90,
+              "PJOK": 80, "Informatika": 85, "Seni Rupa": 85, "Dasar-Dasar DPK": 88
+            }
+          },
+          sem2: {
+            avg: 86.69230769,
+            sick: 1, izin: 2, alpha: 5, present: 52, pct: 0.8666666667,
+            note: "Ananda menunjukkan sikap yang baik, rajin, disiplin, dan bertanggung jawab dalam mengikuti pembelajaran. Pertahankan prestasi dan semangat belajarnya.",
+            subjects: {
+              "PAI": 88, "Pend. Pancasila": 87, "Bhs Indonesia": 80, "Bhs Inggris": 84,
+              "Mulok": 86, "Matematika": 80, "Sejarah": 90, "Projek IPAS": 92,
+              "PJOK": 87, "Informatika": 89, "Seni Rupa": 92, "DDDPK": 85, "KKA": 87
+            }
+          }
+        },
+        {
+          no: 19,
+          name: "ZASKIA",
+          nisn: "101499775",
+          major: "KRIYA BATIK DAN TEKSTIL",
+          origin: "Gowa",
+          pobDob: "Sungguminasa, 28 Juli 2010",
+          age: 16,
+          sem1: {
+            avg: 84.25,
+            sick: 0, izin: 1, alpha: 4, present: 55, pct: 0.9166666667,
+            violation: "Memakai Riasan Wajah (Make Up) yang mencolok",
+            note: "Ananda menunjukkan sikap yang baik, rajin, disiplin, dan bertanggung jawab dalam mengikuti pembelajaran. Pertahankan prestasi dan semangat belajarnya.",
+            subjects: {
+              "PAI": 85, "Pancasila": 81, "B. Indonesia": 80, "B. Inggris": 82,
+              "Mulok": 85, "Matematika": 87, "Sejarah": 85, "IPAS": 90,
+              "PJOK": 81, "Informatika": 85, "Seni Rupa": 85, "Dasar-Dasar DPK": 85
+            }
+          },
+          sem2: {
+            avg: 84.23076923,
+            sick: 3, izin: 2, alpha: 2, present: 53, pct: 0.8833333333,
+            note: "Ananda menunjukkan sikap yang baik, rajin, disiplin, dan bertanggung jawab dalam mengikuti pembelajaran. Pertahankan prestasi dan semangat belajarnya.",
+            subjects: {
+              "PAI": 86, "Pend. Pancasila": 89, "Bhs Indonesia": 81, "Bhs Inggris": 84,
+              "Mulok": 86, "Matematika": 70, "Sejarah": 87, "Projek IPAS": 84,
+              "PJOK": 85, "Informatika": 90, "Seni Rupa": 88, "DDDPK": 77, "KKA": 88
+            }
+          }
+        }
+      ];
+
+      // =========================================================================
+      // 2. APPLICATION STATE & CHART INSTANCES
+      // =========================================================================
+      const state = {
+        students: (() => {
+          try {
+            const saved = localStorage.getItem("dashboardPerkembanganSMK_students");
+            return saved ? JSON.parse(saved) : JSON.parse(JSON.stringify(DEFAULT_STUDENTS));
+          } catch (_) { return JSON.parse(JSON.stringify(DEFAULT_STUDENTS)); }
+        })(),
+        sourceLabel: "Salinan Data Karya Digital (Bawaan SMK - 19 Siswa)",
+        activeTab: "overview",
+        search: "",
+        major: "ALL",
+        semester: "BOTH",
+        kktp: 80,
+        followupMode: "NEED_ACTION",
+        subjectScope: "ALL_FILTERED"
+      };
+
+      const charts = {
+        overviewScores: null,
+        overviewAttendance: null,
+        academicStudent: null,
+        academicSubject: null,
+        attendanceDoughnut: null,
+        attendanceBar: null
+      };
+
+      // =========================================================================
+      // 3. NOTIFICATION TOAST HELPER (NO alert() OR confirm())
+      // =========================================================================
+      function showToast(message, type = "info") {
+        const container = document.getElementById("toastContainer");
+        if (!container) return;
+
+        const styles = {
+          success: "bg-emerald-900 text-emerald-50 border-emerald-400/40",
+          error: "bg-rose-900 text-rose-50 border-rose-400/40",
+          warning: "bg-amber-900 text-amber-50 border-amber-400/40",
+          info: "bg-slate-900 text-slate-50 border-sky-400/40"
+        };
+
+        const toast = document.createElement("div");
+        toast.className = `pointer-events-auto border px-4 py-3 rounded-xl shadow-xl text-xs sm:text-sm font-medium flex items-start gap-2.5 transition-all duration-300 ${styles[type] || styles.info}`;
+        toast.innerHTML = `<span class="flex-1 leading-relaxed">${escapeHtml(message)}</span>`;
+        container.appendChild(toast);
+
+        setTimeout(() => {
+          toast.style.opacity = "0";
+          toast.style.transform = "translateY(8px)";
+          setTimeout(() => toast.remove(), 300);
+        }, 3800);
+      }
+
+      function escapeHtml(str) {
+        if (str === null || str === undefined) return "";
+        return String(str)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#039;");
+      }
+
+      // =========================================================================
+      // 4. DATA NORMALIZATION, FILTERING & ANALYTICS HELPERS
+      // =========================================================================
+      function toNum(val, fallback = 0) {
+        if (typeof val === "number" && !Number.isNaN(val)) return val;
+        if (typeof val === "string") {
+          const cleaned = val.replace("%", "").replace(",", ".").trim();
+          const n = parseFloat(cleaned);
+          return Number.isNaN(n) ? fallback : n;
+        }
+        return fallback;
+      }
+
+      function normalizePct(pctVal, presentVal, sick, izin, alpha) {
+        if (pctVal !== undefined && pctVal !== null && String(pctVal).trim() !== "") {
+          const n = toNum(pctVal, 0);
+          // Jika input berupa desimal (0.95 -> 95%) atau persentase (95 -> 95%)
+          if (n > 0 && n <= 1.0) return +(n * 100).toFixed(2);
+          return +n.toFixed(2);
+        }
+        const totalDays = (presentVal || 0) + (sick || 0) + (izin || 0) + (alpha || 0);
+        if (totalDays > 0) {
+          return +(((presentVal || 0) / totalDays) * 100).toFixed(2);
+        }
+        return 0;
+      }
+
+      function computeAvgFromSubjects(subjectsObj, fallbackAvg) {
+        const vals = Object.values(subjectsObj || {}).filter((v) => typeof v === "number" && !Number.isNaN(v) && v > 0);
+        if (vals.length > 0 && (fallbackAvg === undefined || fallbackAvg === null || fallbackAvg === "")) {
+          const sum = vals.reduce((acc, cur) => acc + cur, 0);
+          return +(sum / vals.length).toFixed(2);
+        }
+        return toNum(fallbackAvg, 0);
+      }
+
+      function getFilteredStudents() {
+        const q = state.search.trim().toLowerCase();
+        return state.students.filter((st) => {
+          const matchMajor = state.major === "ALL" || (st.major || "").toUpperCase() === state.major.toUpperCase();
+          const matchQuery =
+            !q ||
+            (st.name || "").toLowerCase().includes(q) ||
+            (st.nisn || "").toLowerCase().includes(q) ||
+            (st.major || "").toLowerCase().includes(q) ||
+            (st.origin || "").toLowerCase().includes(q);
+          return matchMajor && matchQuery;
+        });
+      }
+
+      function getStudentActiveAvg(student) {
+        const s1 = toNum(student.sem1?.avg, 0);
+        const s2 = toNum(student.sem2?.avg, 0);
+        if (state.semester === "SEM1") return s1;
+        if (state.semester === "SEM2") return s2;
+        return +((s1 + s2) / 2).toFixed(2);
+      }
+
+      function getStudentActiveAttendancePct(student) {
+        const p1 = normalizePct(student.sem1?.pct, student.sem1?.present, student.sem1?.sick, student.sem1?.izin, student.sem1?.alpha);
+        const p2 = normalizePct(student.sem2?.pct, student.sem2?.present, student.sem2?.sick, student.sem2?.izin, student.sem2?.alpha);
+        if (state.semester === "SEM1") return p1;
+        if (state.semester === "SEM2") return p2;
+        return +((p1 + p2) / 2).toFixed(2);
+      }
+
+      function evaluateStudentFollowup(student) {
+        const reasons = [];
+        const avg1 = toNum(student.sem1?.avg, 0);
+        const avg2 = toNum(student.sem2?.avg, 0);
+        const activeAvg = getStudentActiveAvg(student);
+        const activePct = getStudentActiveAttendancePct(student);
+        const violation = (student.sem1?.violation || "").trim();
+        const hasViolation = violation !== "" && violation.toLowerCase() !== "tidak ada" && violation !== "-";
+
+        const lowScore = state.semester === "SEM1"
+          ? avg1 < state.kktp
+          : state.semester === "SEM2"
+          ? avg2 < state.kktp
+          : (avg1 < state.kktp || avg2 < state.kktp || activeAvg < state.kktp);
+
+        if (lowScore) {
+          reasons.push(`Nilai rata-rata (${activeAvg.toFixed(2)}) di bawah KKTP (${state.kktp})`);
+        }
+
+        const totalAlpha = (state.semester === "SEM1" ? (student.sem1?.alpha || 0) : state.semester === "SEM2" ? (student.sem2?.alpha || 0) : ((student.sem1?.alpha || 0) + (student.sem2?.alpha || 0)));
+        if (activePct < 85 || totalAlpha >= 8) {
+          reasons.push(`Kehadiran ${activePct.toFixed(1)}% / Alfa ${totalAlpha} hari`);
+        }
+
+        if (hasViolation) {
+          reasons.push(`Pelanggaran Semt 1: ${violation}`);
+        }
+
+        const noteText = `${student.sem1?.note || ""} ${student.sem2?.note || ""}`.toLowerCase();
+        if (noteText.includes("perlu meningkatkan") || noteText.includes("mengabaikan")) {
+          reasons.push("Catatan Wali Kelas menyarankan peningkatan ketekunan");
+        }
+
+        return {
+          needsAttention: reasons.length > 0,
+          reasons,
+          lowScore,
+          lowAttendance: activePct < 85 || totalAlpha >= 8,
+          hasViolation
+        };
+      }
+
+      // =========================================================================
+      // 5. POPULATE MAJOR FILTER & SUBJECT SCOPE SELECTOR
+      // =========================================================================
+      function refreshFilterOptions() {
+        const majorSelect = document.getElementById("majorFilter");
+        const currentMajor = state.major;
+
+        const majors = Array.from(
+          new Set(
+            state.students
+              .map((s) => (s.major || "").trim())
+              .filter(Boolean)
+          )
+        );
+
+        majorSelect.innerHTML = `<option value="ALL">Semua Jurusan</option>`;
+        majors.forEach((m) => {
+          const opt = document.createElement("option");
+          opt.value = m;
+          opt.textContent = m;
+          majorSelect.appendChild(opt);
+        });
+
+        if (majors.some((m) => m.toUpperCase() === currentMajor.toUpperCase())) {
+          majorSelect.value = majors.find((m) => m.toUpperCase() === currentMajor.toUpperCase());
+        } else {
+          state.major = "ALL";
+          majorSelect.value = "ALL";
+        }
+
+        // Subject scope selector in Tab 2
+        const scopeSelect = document.getElementById("subjectScopeSelect");
+        const prevScope = state.subjectScope;
+        scopeSelect.innerHTML = `<option value="ALL_FILTERED">Rata-Rata Semua Siswa Terfilter</option>`;
+        state.students.forEach((st, idx) => {
+          const opt = document.createElement("option");
+          opt.value = String(idx);
+          opt.textContent = `${st.name} (${st.major})`;
+          scopeSelect.appendChild(opt);
+        });
+        scopeSelect.value = prevScope;
+      }
+
+      // =========================================================================
+      // 6. RENDER OVERVIEW TAB (KPIs, CHARTS & MAJOR SUMMARY CARDS)
+      // =========================================================================
+      function renderOverview(filtered) {
+        const totalAll = state.students.length;
+        const countFiltered = filtered.length;
+
+        document.getElementById("totalCountText").textContent = totalAll;
+        document.getElementById("filteredCountText").textContent = countFiltered;
+        document.getElementById("dataSourceBadge").innerHTML = `
+          <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+          <span>Sumber Data: <strong class="text-slate-800">${escapeHtml(state.sourceLabel)}</strong></span>
+        `;
+
+        if (countFiltered === 0) {
+          document.getElementById("kpiAvgSem1").textContent = "0.00";
+          document.getElementById("kpiAvgSem2").textContent = "0.00";
+          document.getElementById("kpiAvgDelta").textContent = "0.00";
+          document.getElementById("kpiAttendanceAvg").textContent = "0.00%";
+          document.getElementById("kpiAttendanceBar").style.width = "0%";
+          document.getElementById("kpiTuntasCount").textContent = "0";
+          document.getElementById("kpiAttentionCount").textContent = "0";
+          document.getElementById("kpiTotalStudents").textContent = "0";
+          document.getElementById("majorCardsGrid").innerHTML = `<p class="col-span-full text-sm text-slate-500 py-4 text-center">Tidak ada data siswa yang cocok dengan filter saat ini.</p>`;
+          destroyOrClearChart("overviewScores");
+          destroyOrClearChart("overviewAttendance");
+          return;
+        }
+
+        const avg1 = filtered.reduce((acc, s) => acc + toNum(s.sem1?.avg, 0), 0) / countFiltered;
+        const avg2 = filtered.reduce((acc, s) => acc + toNum(s.sem2?.avg, 0), 0) / countFiltered;
+        const delta = avg2 - avg1;
+
+        document.getElementById("kpiAvgSem1").textContent = avg1.toFixed(2);
+        document.getElementById("kpiAvgSem2").textContent = avg2.toFixed(2);
+        const deltaEl = document.getElementById("kpiAvgDelta");
+        deltaEl.textContent = `${delta >= 0 ? "+" : ""}${delta.toFixed(2)}`;
+        deltaEl.className = `ml-auto text-xs font-bold px-2 py-0.5 rounded-full ${delta >= 0 ? "bg-emerald-100 text-emerald-700" : "bg-rose-100 text-rose-700"}`;
+
+        const attAvg = filtered.reduce((acc, s) => acc + getStudentActiveAttendancePct(s), 0) / countFiltered;
+        document.getElementById("kpiAttendanceAvg").textContent = `${attAvg.toFixed(2)}%`;
+        document.getElementById("kpiAttendanceBar").style.width = `${Math.min(100, Math.max(0, attAvg))}%`;
+        document.getElementById("kpiAttendanceSub").textContent =
+          state.semester === "SEM1" ? "Semester 1" : state.semester === "SEM2" ? "Semester 2" : "Rata-rata Semt 1 & 2";
+
+        let attentionCount = 0;
+        filtered.forEach((s) => {
+          if (evaluateStudentFollowup(s).needsAttention) attentionCount++;
+        });
+        const tuntasCount = countFiltered - attentionCount;
+
+        document.getElementById("kpiTuntasCount").textContent = tuntasCount;
+        document.getElementById("kpiAttentionCount").textContent = attentionCount;
+        document.getElementById("kpiTotalStudents").textContent = countFiltered;
+
+        const uniqueMajors = new Set(filtered.map((s) => s.major).filter(Boolean));
+        document.getElementById("kpiMajorSummary").textContent = `${uniqueMajors.size} Jurusan`;
+
+        // Chart 1: Overview Scores Comparison Line/Bar
+        const labels = filtered.map((s) => s.name.split(" ").slice(0, 2).join(" "));
+        const s1Data = filtered.map((s) => +toNum(s.sem1?.avg, 0).toFixed(2));
+        const s2Data = filtered.map((s) => +toNum(s.sem2?.avg, 0).toFixed(2));
+
+        const datasetsScores = [];
+        if (state.semester !== "SEM2") {
+          datasetsScores.push({
+            label: "Rata-Rata Semt 1",
+            data: s1Data,
+            borderColor: "#0284c7",
+            backgroundColor: "rgba(2, 132, 199, 0.14)",
+            tension: 0.3,
+            fill: false,
+            borderWidth: 2.5,
+            pointRadius: 3.5
+          });
+        }
+        if (state.semester !== "SEM1") {
+          datasetsScores.push({
+            label: "Rata-Rata Semt 2",
+            data: s2Data,
+            borderColor: "#10b981",
+            backgroundColor: "rgba(16, 185, 129, 0.14)",
+            tension: 0.3,
+            fill: false,
+            borderWidth: 2.5,
+            pointRadius: 3.5
+          });
+        }
+        datasetsScores.push({
+          label: `KKTP (${state.kktp})`,
+          data: filtered.map(() => state.kktp),
+          borderColor: "#f45d48",
+          borderDash: [6, 5],
+          borderWidth: 2,
+          pointRadius: 0,
+          fill: false
+        });
+
+        renderChart("overviewScores", "overviewScoresChart", {
+          type: "line",
+          data: { labels, datasets: datasetsScores },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            interaction: { mode: "index", intersect: false },
+            plugins: {
+              legend: { position: "top", labels: { boxWidth: 12, font: { size: 11 } } },
+              tooltip: {
+                callbacks: {
+                  title: (items) => {
+                    const idx = items[0]?.dataIndex ?? 0;
+                    return filtered[idx]?.name || "";
+                  }
+                }
+              }
+            },
+            scales: {
+              y: { min: 60, max: 100, ticks: { font: { size: 11 } } },
+              x: { ticks: { maxRotation: 45, minRotation: 0, font: { size: 10 } } }
+            }
+          }
+        });
+
+        // Chart 2: Overview Attendance Doughnut (Hadir vs Sakit vs Izin vs Alfa)
+        const totals = sumAttendanceTotals(filtered, state.semester);
+        renderChart("overviewAttendance", "overviewAttendanceChart", {
+          type: "doughnut",
+          data: {
+            labels: ["Hadir", "Sakit (S)", "Izin (I)", "Alfa (A)"],
+            datasets: [{
+              data: [totals.present, totals.sick, totals.izin, totals.alpha],
+              backgroundColor: ["#10b981", "#06b6d4", "#f59e0b", "#f45d48"],
+              borderWidth: 2,
+              borderColor: "#ffffff"
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            cutout: "62%",
+            plugins: {
+              legend: { position: "bottom", labels: { padding: 14, font: { size: 11 } } }
+            }
+          }
+        });
+
+        // Major Summary Cards
+        const majorGroups = {};
+        filtered.forEach((st) => {
+          const m = st.major || "LAINNYA";
+          if (!majorGroups[m]) majorGroups[m] = [];
+          majorGroups[m].push(st);
+        });
+
+        const gridEl = document.getElementById("majorCardsGrid");
+        gridEl.innerHTML = Object.entries(majorGroups)
+          .map(([majorName, list]) => {
+            const mAvg1 = list.reduce((a, b) => a + toNum(b.sem1?.avg, 0), 0) / list.length;
+            const mAvg2 = list.reduce((a, b) => a + toNum(b.sem2?.avg, 0), 0) / list.length;
+            const mAtt = list.reduce((a, b) => a + getStudentActiveAttendancePct(b), 0) / list.length;
+            return `
+              <div class="rounded-xl border border-slate-200 bg-slate-50/70 p-4 hover:bg-white hover:shadow-sm transition">
+                <div class="flex items-center justify-between gap-2 mb-2">
+                  <span class="text-xs font-extrabold uppercase tracking-wide text-sky-900">${escapeHtml(majorName)}</span>
+                  <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-sky-100 text-sky-800">${list.length} Siswa</span>
+                </div>
+                <div class="grid grid-cols-3 gap-2 text-center mt-3">
+                  <div class="bg-white rounded-lg p-2 border border-slate-100">
+                    <span class="text-[10px] text-slate-400 block">Semt 1</span>
+                    <span class="text-sm font-bold text-slate-800">${mAvg1.toFixed(1)}</span>
+                  </div>
+                  <div class="bg-white rounded-lg p-2 border border-slate-100">
+                    <span class="text-[10px] text-slate-400 block">Semt 2</span>
+                    <span class="text-sm font-bold text-emerald-700">${mAvg2.toFixed(1)}</span>
+                  </div>
+                  <div class="bg-white rounded-lg p-2 border border-slate-100">
+                    <span class="text-[10px] text-slate-400 block">Hadir</span>
+                    <span class="text-sm font-bold text-cyan-700">${mAtt.toFixed(0)}%</span>
+                  </div>
+                </div>
+              </div>
+            `;
+          })
+          .join("");
+      }
+
+      // =========================================================================
+      // 7. RENDER ACADEMIC TAB (STUDENT BAR CHART, SUBJECT CHART & TABLE)
+      // =========================================================================
+      function renderAcademic(filtered) {
+        if (filtered.length === 0) {
+          destroyOrClearChart("academicStudent");
+          destroyOrClearChart("academicSubject");
+          document.getElementById("academicTableBody").innerHTML = `<tr><td colspan="8" class="py-6 text-center text-slate-500">Tidak ada data siswa untuk ditampilkan.</td></tr>`;
+          return;
+        }
+
+        const labels = filtered.map((s) => s.name);
+        const s1Scores = filtered.map((s) => +toNum(s.sem1?.avg, 0).toFixed(2));
+        const s2Scores = filtered.map((s) => +toNum(s.sem2?.avg, 0).toFixed(2));
+
+        const datasets = [];
+        if (state.semester !== "SEM2") {
+          datasets.push({
+            label: "Nilai Rata-Rata Semt 1",
+            data: s1Scores,
+            backgroundColor: "#0284c7",
+            borderRadius: 6,
+            maxBarThickness: 28
+          });
+        }
+        if (state.semester !== "SEM1") {
+          datasets.push({
+            label: "Nilai Rata-Rata Semt 2",
+            data: s2Scores,
+            backgroundColor: "#10b981",
+            borderRadius: 6,
+            maxBarThickness: 28
+          });
+        }
+
+        renderChart("academicStudent", "academicStudentChart", {
+          type: "bar",
+          data: { labels, datasets },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: { position: "top", labels: { font: { size: 11 } } }
+            },
+            scales: {
+              y: { min: 50, max: 100, ticks: { font: { size: 11 } } },
+              x: { ticks: { maxRotation: 50, minRotation: 25, font: { size: 10 } } }
+            }
+          }
+        });
+
+        // Subject chart calculation
+        const scope = state.subjectScope;
+        let targetStudents = filtered;
+        if (scope !== "ALL_FILTERED") {
+          const idx = parseInt(scope, 10);
+          if (!Number.isNaN(idx) && state.students[idx]) {
+            targetStudents = [state.students[idx]];
+          }
+        }
+
+        const subjectKeysSet = new Set();
+        targetStudents.forEach((st) => {
+          if (state.semester !== "SEM2") {
+            Object.keys(st.sem1?.subjects || {}).forEach((k) => subjectKeysSet.add(k));
+          }
+          if (state.semester !== "SEM1") {
+            Object.keys(st.sem2?.subjects || {}).forEach((k) => subjectKeysSet.add(k));
+          }
+        });
+
+        const allSubjectLabels = Array.from(subjectKeysSet);
+        const subjSem1Avg = allSubjectLabels.map((subj) => {
+          const vals = targetStudents
+            .map((st) => st.sem1?.subjects?.[subj])
+            .filter((v) => typeof v === "number" && !Number.isNaN(v));
+          if (!vals.length) return null;
+          return +(vals.reduce((a, b) => a + b, 0) / vals.length).toFixed(2);
+        });
+
+        const subjSem2Avg = allSubjectLabels.map((subj) => {
+          const vals = targetStudents
+            .map((st) => st.sem2?.subjects?.[subj])
+            .filter((v) => typeof v === "number" && !Number.isNaN(v));
+          if (!vals.length) return null;
+          return +(vals.reduce((a, b) => a + b, 0) / vals.length).toFixed(2);
+        });
+
+        const subjDatasets = [];
+        if (state.semester !== "SEM2") {
+          subjDatasets.push({
+            label: "Rata-Rata Mapel Semt 1",
+            data: subjSem1Avg,
+            backgroundColor: "#0f2e5c",
+            borderRadius: 6
+          });
+        }
+        if (state.semester !== "SEM1") {
+          subjDatasets.push({
+            label: "Rata-Rata Mapel Semt 2",
+            data: subjSem2Avg,
+            backgroundColor: "#06b6d4",
+            borderRadius: 6
+          });
+        }
+
+        renderChart("academicSubject", "academicSubjectChart", {
+          type: "bar",
+          data: { labels: allSubjectLabels, datasets: subjDatasets },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: { position: "top", labels: { font: { size: 11 } } }
+            },
+            scales: {
+              y: { min: 50, max: 100, ticks: { font: { size: 11 } } },
+              x: { ticks: { maxRotation: 40, minRotation: 15, font: { size: 11 } } }
+            }
+          }
+        });
+
+        // Academic Table
+        const tbody = document.getElementById("academicTableBody");
+        tbody.innerHTML = filtered
+          .map((st, i) => {
+            const a1 = toNum(st.sem1?.avg, 0);
+            const a2 = toNum(st.sem2?.avg, 0);
+            const diff = +(a2 - a1).toFixed(2);
+            const activeScore = getStudentActiveAvg(st);
+            const passed = activeScore >= state.kktp;
+            return `
+              <tr class="hover:bg-slate-50/90 transition">
+                <td class="py-3 px-3 font-medium text-slate-500">${i + 1}</td>
+                <td class="py-3 px-3 font-bold text-slate-900">
+                  <button type="button" data-open-student="${escapeHtml(st.nisn)}" class="text-left hover:text-sky-700 underline decoration-sky-300/60 underline-offset-2">
+                    ${escapeHtml(st.name)}
+                  </button>
+                </td>
+                <td class="py-3 px-3 text-slate-600 font-mono text-xs">${escapeHtml(st.nisn)}</td>
+                <td class="py-3 px-3"><span class="px-2 py-0.5 rounded-md text-xs font-semibold bg-slate-100 text-slate-700">${escapeHtml(st.major)}</span></td>
+                <td class="py-3 px-3 text-right font-semibold text-slate-800">${a1.toFixed(2)}</td>
+                <td class="py-3 px-3 text-right font-semibold text-sky-800">${a2.toFixed(2)}</td>
+                <td class="py-3 px-3 text-right font-bold ${diff >= 0 ? "text-emerald-600" : "text-rose-600"}">${diff >= 0 ? "+" : ""}${diff.toFixed(2)}</td>
+                <td class="py-3 px-3 text-center">
+                  <span class="px-2.5 py-1 rounded-full text-xs font-bold ${passed ? "bg-emerald-100 text-emerald-700" : "bg-rose-100 text-rose-700"}">
+                    ${passed ? "Tuntas" : "Di Bawah KKTP"}
+                  </span>
+                </td>
+              </tr>
+            `;
+          })
+          .join("");
+      }
+
+      // =========================================================================
+      // 8. RENDER ATTENDANCE TAB (DOUGHNUT, BAR CHART & TABLE)
+      // =========================================================================
+      function sumAttendanceTotals(studentsList, semesterMode) {
+        let present = 0, sick = 0, izin = 0, alpha = 0;
+        studentsList.forEach((s) => {
+          if (semesterMode === "SEM1") {
+            present += toNum(s.sem1?.present, 0);
+            sick += toNum(s.sem1?.sick, 0);
+            izin += toNum(s.sem1?.izin, 0);
+            alpha += toNum(s.sem1?.alpha, 0);
+          } else if (semesterMode === "SEM2") {
+            present += toNum(s.sem2?.present, 0);
+            sick += toNum(s.sem2?.sick, 0);
+            izin += toNum(s.sem2?.izin, 0);
+            alpha += toNum(s.sem2?.alpha, 0);
+          } else {
+            present += toNum(s.sem1?.present, 0) + toNum(s.sem2?.present, 0);
+            sick += toNum(s.sem1?.sick, 0) + toNum(s.sem2?.sick, 0);
+            izin += toNum(s.sem1?.izin, 0) + toNum(s.sem2?.izin, 0);
+            alpha += toNum(s.sem1?.alpha, 0) + toNum(s.sem2?.alpha, 0);
+          }
+        });
+        return { present, sick, izin, alpha };
+      }
+
+      function renderAttendance(filtered) {
+        if (filtered.length === 0) {
+          destroyOrClearChart("attendanceDoughnut");
+          destroyOrClearChart("attendanceBar");
+          document.getElementById("attendanceBreakdownPills").innerHTML = "";
+          document.getElementById("attendanceTableBody").innerHTML = `<tr><td colspan="8" class="py-6 text-center text-slate-500">Tidak ada data kehadiran untuk filter ini.</td></tr>`;
+          return;
+        }
+
+        const totals = sumAttendanceTotals(filtered, state.semester);
+
+        renderChart("attendanceDoughnut", "attendanceDoughnutChart", {
+          type: "doughnut",
+          data: {
+            labels: ["Hadir", "Sakit (S)", "Izin (I)", "Alfa (A)"],
+            datasets: [{
+              data: [totals.present, totals.sick, totals.izin, totals.alpha],
+              backgroundColor: ["#10b981", "#06b6d4", "#f59e0b", "#f45d48"],
+              borderWidth: 2,
+              borderColor: "#ffffff"
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            cutout: "60%",
+            plugins: {
+              legend: { position: "bottom", labels: { font: { size: 11 } } }
+            }
+          }
+        });
+
+        document.getElementById("attendanceBreakdownPills").innerHTML = `
+          <div class="rounded-xl bg-emerald-50 border border-emerald-200 p-2">
+            <span class="text-[11px] text-emerald-700 block font-medium">Hadir</span>
+            <span class="text-base font-extrabold text-emerald-900">${totals.present}</span>
+          </div>
+          <div class="rounded-xl bg-cyan-50 border border-cyan-200 p-2">
+            <span class="text-[11px] text-cyan-700 block font-medium">Sakit</span>
+            <span class="text-base font-extrabold text-cyan-900">${totals.sick}</span>
+          </div>
+          <div class="rounded-xl bg-amber-50 border border-amber-200 p-2">
+            <span class="text-[11px] text-amber-700 block font-medium">Izin</span>
+            <span class="text-base font-extrabold text-amber-900">${totals.izin}</span>
+          </div>
+          <div class="rounded-xl bg-rose-50 border border-rose-200 p-2">
+            <span class="text-[11px] text-rose-700 block font-medium">Alfa</span>
+            <span class="text-base font-extrabold text-rose-900">${totals.alpha}</span>
+          </div>
+        `;
+
+        const labels = filtered.map((s) => s.name.split(" ").slice(0, 2).join(" "));
+        const pct1 = filtered.map((s) => normalizePct(s.sem1?.pct, s.sem1?.present, s.sem1?.sick, s.sem1?.izin, s.sem1?.alpha));
+        const pct2 = filtered.map((s) => normalizePct(s.sem2?.pct, s.sem2?.present, s.sem2?.sick, s.sem2?.izin, s.sem2?.alpha));
+
+        const barDatasets = [];
+        if (state.semester !== "SEM2") {
+          barDatasets.push({
+            label: "% Kehadiran Semt 1",
+            data: pct1,
+            backgroundColor: "#0284c7",
+            borderRadius: 5
+          });
+        }
+        if (state.semester !== "SEM1") {
+          barDatasets.push({
+            label: "% Kehadiran Semt 2",
+            data: pct2,
+            backgroundColor: "#10b981",
+            borderRadius: 5
+          });
+        }
+
+        renderChart("attendanceBar", "attendanceBarChart", {
+          type: "bar",
+          data: { labels, datasets: barDatasets },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: { position: "top", labels: { font: { size: 11 } } }
+            },
+            scales: {
+              y: { min: 50, max: 105, ticks: { callback: (v) => v + "%", font: { size: 11 } } },
+              x: { ticks: { maxRotation: 45, minRotation: 0, font: { size: 10 } } }
+            }
+          }
+        });
+
+        const tbody = document.getElementById("attendanceTableBody");
+        tbody.innerHTML = filtered
+          .map((st) => {
+            const p1Val = normalizePct(st.sem1?.pct, st.sem1?.present, st.sem1?.sick, st.sem1?.izin, st.sem1?.alpha);
+            const p2Val = normalizePct(st.sem2?.pct, st.sem2?.present, st.sem2?.sick, st.sem2?.izin, st.sem2?.alpha);
+            return `
+              <tr class="hover:bg-slate-50/90 transition">
+                <td class="py-3 px-3 font-bold text-slate-900">
+                  <button type="button" data-open-student="${escapeHtml(st.nisn)}" class="text-left hover:text-sky-700">${escapeHtml(st.name)}</button>
+                </td>
+                <td class="py-3 px-3 text-xs font-semibold text-slate-600">${escapeHtml(st.major)}</td>
+                <td class="py-3 px-3 text-center text-xs font-mono">${toNum(st.sem1?.sick, 0)} / ${toNum(st.sem1?.izin, 0)} / ${toNum(st.sem1?.alpha, 0)}</td>
+                <td class="py-3 px-3 text-center font-semibold text-slate-800">${toNum(st.sem1?.present, 0)}</td>
+                <td class="py-3 px-3 text-center">
+                  <span class="px-2 py-0.5 rounded-full text-xs font-bold ${p1Val >= 85 ? "bg-emerald-100 text-emerald-700" : "bg-amber-100 text-amber-800"}">${p1Val.toFixed(1)}%</span>
+                </td>
+                <td class="py-3 px-3 text-center text-xs font-mono">${toNum(st.sem2?.sick, 0)} / ${toNum(st.sem2?.izin, 0)} / ${toNum(st.sem2?.alpha, 0)}</td>
+                <td class="py-3 px-3 text-center font-semibold text-slate-800">${toNum(st.sem2?.present, 0)}</td>
+                <td class="py-3 px-3 text-center">
+                  <span class="px-2 py-0.5 rounded-full text-xs font-bold ${p2Val >= 85 ? "bg-emerald-100 text-emerald-700" : "bg-amber-100 text-amber-800"}">${p2Val.toFixed(1)}%</span>
+                </td>
+              </tr>
+            `;
+          })
+          .join("");
+      }
+
+      // =========================================================================
+      // 9. RENDER FOLLOW-UP & RECOMMENDATION PANEL (TAB 4)
+      // =========================================================================
+      function renderFollowup(filtered) {
+        const mode = state.followupMode;
+        const container = document.getElementById("followupCardsContainer");
+
+        const items = filtered
+          .map((st) => ({ student: st, evalResult: evaluateStudentFollowup(st) }))
+          .filter(({ evalResult }) => {
+            if (mode === "ALL") return true;
+            if (mode === "NEED_ACTION") return evalResult.needsAttention;
+            if (mode === "BELOW_KKTP") return evalResult.lowScore;
+            if (mode === "LOW_ATTENDANCE") return evalResult.lowAttendance;
+            if (mode === "HAS_VIOLATION") return evalResult.hasViolation;
+            return true;
+          });
+
+        if (items.length === 0) {
+          container.innerHTML = `
+            <div class="col-span-full bg-white rounded-2xl p-8 text-center border border-slate-200 shadow-card">
+              <p class="text-sm font-semibold text-slate-700">Tidak ada peserta didik yang masuk kategori tindak lanjut pada filter ini.</p>
+              <p class="text-xs text-slate-500 mt-1">Coba ubah mode filter tindak lanjut atau sesuaikan ambang batas KKTP.</p>
+            </div>
+          `;
+          return;
+        }
+
+        container.innerHTML = items
+          .map(({ student: st, evalResult }) => {
+            const avg1 = toNum(st.sem1?.avg, 0).toFixed(2);
+            const avg2 = toNum(st.sem2?.avg, 0).toFixed(2);
+            const pct1 = normalizePct(st.sem1?.pct, st.sem1?.present, st.sem1?.sick, st.sem1?.izin, st.sem1?.alpha).toFixed(1);
+            const pct2 = normalizePct(st.sem2?.pct, st.sem2?.present, st.sem2?.sick, st.sem2?.izin, st.sem2?.alpha).toFixed(1);
+            const violationText = (st.sem1?.violation || "Tidak Ada").trim();
+
+            const statusBadge = evalResult.needsAttention
+              ? `<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-rose-100 text-rose-700">Perlu Tindak Lanjut</span>`
+              : `<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-700">Kondisi Baik / Tuntas</span>`;
+
+            const reasonsHtml = evalResult.reasons.length
+              ? `<div class="mt-3 p-3 rounded-xl bg-rose-50/80 border border-rose-200/80">
+                   <p class="text-xs font-bold text-rose-800 mb-1">Indikator Perhatian:</p>
+                   <ul class="list-disc list-inside text-xs text-rose-700 space-y-0.5">
+                     ${evalResult.reasons.map((r) => `<li>${escapeHtml(r)}</li>`).join("")}
+                   </ul>
+                 </div>`
+              : "";
+
+            return `
+              <div class="bg-white rounded-2xl p-5 shadow-card border border-slate-200/80 flex flex-col justify-between gap-4">
+                <div>
+                  <div class="flex items-start justify-between gap-3">
+                    <div>
+                      <span class="text-[11px] font-bold uppercase tracking-wider text-sky-700">${escapeHtml(st.major)}</span>
+                      <h3 class="text-base font-extrabold text-slate-900">${escapeHtml(st.name)}</h3>
+                      <p class="text-xs text-slate-500 mt-0.5">
+                        NISN: <span class="font-mono font-semibold text-slate-700">${escapeHtml(st.nisn)}</span> •
+                        Asal: ${escapeHtml(st.origin)} •
+                        TTL: ${escapeHtml(st.pobDob)} (${escapeHtml(st.age)} th)
+                      </p>
+                    </div>
+                    ${statusBadge}
+                  </div>
+
+                  <!-- Ringkasan Nilai & Kehadiran -->
+                  <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-4 text-center">
+                    <div class="rounded-xl bg-slate-50 border border-slate-200/70 p-2">
+                      <span class="text-[10px] text-slate-400 block">Nilai Semt 1</span>
+                      <span class="text-sm font-extrabold text-slate-800">${avg1}</span>
+                    </div>
+                    <div class="rounded-xl bg-slate-50 border border-slate-200/70 p-2">
+                      <span class="text-[10px] text-slate-400 block">Nilai Semt 2</span>
+                      <span class="text-sm font-extrabold text-sky-700">${avg2}</span>
+                    </div>
+                    <div class="rounded-xl bg-slate-50 border border-slate-200/70 p-2">
+                      <span class="text-[10px] text-slate-400 block">Hadir Semt 1</span>
+                      <span class="text-sm font-bold text-slate-800">${pct1}%</span>
+                      <span class="text-[10px] text-slate-400 block">S:${toNum(st.sem1?.sick,0)} I:${toNum(st.sem1?.izin,0)} A:${toNum(st.sem1?.alpha,0)}</span>
+                    </div>
+                    <div class="rounded-xl bg-slate-50 border border-slate-200/70 p-2">
+                      <span class="text-[10px] text-slate-400 block">Hadir Semt 2</span>
+                      <span class="text-sm font-bold text-emerald-700">${pct2}%</span>
+                      <span class="text-[10px] text-slate-400 block">S:${toNum(st.sem2?.sick,0)} I:${toNum(st.sem2?.izin,0)} A:${toNum(st.sem2?.alpha,0)}</span>
+                    </div>
+                  </div>
+
+                  ${reasonsHtml}
+
+                  <!-- Pelanggaran Semt 1 & Catatan Wali Kelas -->
+                  <div class="mt-3 space-y-2 text-xs">
+                    <div class="p-2.5 rounded-xl bg-amber-50/70 border border-amber-200/70">
+                      <span class="font-bold text-amber-900">Jenis Pelanggaran Semt 1:</span>
+                      <span class="text-amber-800 ml-1">${escapeHtml(violationText)}</span>
+                    </div>
+                    <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200/70">
+                      <span class="font-bold text-slate-800 block mb-0.5">Catatan Wali Kelas Semt 1:</span>
+                      <p class="text-slate-600 leading-relaxed">${escapeHtml(st.sem1?.note || "-")}</p>
+                    </div>
+                    <div class="p-2.5 rounded-xl bg-sky-50/60 border border-sky-200/70">
+                      <span class="font-bold text-sky-900 block mb-0.5">Catatan Wali Kelas Semt 2:</span>
+                      <p class="text-slate-700 leading-relaxed">${escapeHtml(st.sem2?.note || "-")}</p>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="pt-2 border-t border-slate-100 flex items-center justify-end">
+                  <button type="button" data-open-student="${escapeHtml(st.nisn)}" class="inline-flex items-center gap-1.5 text-xs font-bold text-sky-700 hover:text-sky-900">
+                    <span>Lihat Detail Nilai Mapel</span>
+                    <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+                  </button>
+                </div>
+              </div>
+            `;
+          })
+          .join("");
+
+        lucide.createIcons();
+      }
+
+      // =========================================================================
+      // 10. STUDENT DETAIL MODAL
+      // =========================================================================
+      function openStudentModal(nisn) {
+        const st = state.students.find((s) => String(s.nisn) === String(nisn));
+        if (!st) return;
+
+        document.getElementById("modalMajorBadge").textContent = st.major || "SMK";
+        document.getElementById("modalStudentName").textContent = st.name;
+        document.getElementById("modalStudentMeta").textContent =
+          `NISN: ${st.nisn} • Asal: ${st.origin || "-"} • TTL: ${st.pobDob || "-"} • Umur: ${st.age || "-"} tahun`;
+
+        const s1SubjRows = Object.entries(st.sem1?.subjects || {})
+          .map(([k, v]) => `<div class="flex justify-between py-1 border-b border-slate-100 text-xs"><span class="text-slate-600">${escapeHtml(k)}</span><span class="font-bold text-slate-900">${escapeHtml(v)}</span></div>`)
+          .join("");
+
+        const s2SubjRows = Object.entries(st.sem2?.subjects || {})
+          .map(([k, v]) => `<div class="flex justify-between py-1 border-b border-slate-100 text-xs"><span class="text-slate-600">${escapeHtml(k)}</span><span class="font-bold text-sky-800">${escapeHtml(v)}</span></div>`)
+          .join("");
+
+        document.getElementById("modalStudentBody").innerHTML = `
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div class="rounded-xl border border-slate-200 p-4 bg-slate-50/50">
+              <div class="flex items-center justify-between mb-2">
+                <h4 class="font-bold text-slate-900">Semester 1 (Rata-rata: ${toNum(st.sem1?.avg, 0).toFixed(2)})</h4>
+                <span class="text-xs font-semibold text-emerald-700">Hadir: ${toNum(st.sem1?.present, 0)} (${normalizePct(st.sem1?.pct, st.sem1?.present, st.sem1?.sick, st.sem1?.izin, st.sem1?.alpha).toFixed(1)}%)</span>
+              </div>
+              <p class="text-xs text-slate-500 mb-2">Sakit: ${toNum(st.sem1?.sick,0)}, Izin: ${toNum(st.sem1?.izin,0)}, Alfa: ${toNum(st.sem1?.alpha,0)}</p>
+              <div class="max-h-52 overflow-y-auto pr-1 custom-scrollbar">${s1SubjRows || "<p class='text-xs text-slate-400'>Tidak ada rincian mapel</p>"}</div>
+            </div>
+
+            <div class="rounded-xl border border-slate-200 p-4 bg-sky-50/30">
+              <div class="flex items-center justify-between mb-2">
+                <h4 class="font-bold text-sky-950">Semester 2 (Rata-rata: ${toNum(st.sem2?.avg, 0).toFixed(2)})</h4>
+                <span class="text-xs font-semibold text-emerald-700">Hadir: ${toNum(st.sem2?.present, 0)} (${normalizePct(st.sem2?.pct, st.sem2?.present, st.sem2?.sick, st.sem2?.izin, st.sem2?.alpha).toFixed(1)}%)</span>
+              </div>
+              <p class="text-xs text-slate-500 mb-2">Sakit: ${toNum(st.sem2?.sick,0)}, Izin: ${toNum(st.sem2?.izin,0)}, Alfa: ${toNum(st.sem2?.alpha,0)}</p>
+              <div class="max-h-52 overflow-y-auto pr-1 custom-scrollbar">${s2SubjRows || "<p class='text-xs text-slate-400'>Tidak ada rincian mapel</p>"}</div>
+            </div>
+          </div>
+
+          <div class="space-y-2 text-xs">
+            <div class="p-3 rounded-xl bg-amber-50 border border-amber-200">
+              <strong class="text-amber-900">Pelanggaran Semt 1:</strong> ${escapeHtml(st.sem1?.violation || "Tidak Ada")}
+            </div>
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+              <strong class="text-slate-900 block mb-1">Catatan Wali Kelas Semester 1:</strong>
+              <p class="text-slate-700">${escapeHtml(st.sem1?.note || "-")}</p>
+            </div>
+            <div class="p-3 rounded-xl bg-sky-50 border border-sky-200">
+              <strong class="text-sky-950 block mb-1">Catatan Wali Kelas Semester 2:</strong>
+              <p class="text-slate-800">${escapeHtml(st.sem2?.note || "-")}</p>
+            </div>
+          </div>
+        `;
+
+        const modal = document.getElementById("studentModal");
+        modal.classList.remove("hidden");
+        modal.classList.add("flex");
+      }
+
+      function closeStudentModal() {
+        const modal = document.getElementById("studentModal");
+        modal.classList.add("hidden");
+        modal.classList.remove("flex");
+      }
+
+      // =========================================================================
+      // 11. CHART.JS HELPER
+      // =========================================================================
+      function renderChart(key, canvasId, config) {
+        const canvas = document.getElementById(canvasId);
+        if (!canvas || typeof Chart === "undefined") return;
+        if (charts[key]) {
+          charts[key].destroy();
+        }
+        charts[key] = new Chart(canvas.getContext("2d"), config);
+      }
+
+      function destroyOrClearChart(key) {
+        if (charts[key]) {
+          charts[key].destroy();
+          charts[key] = null;
+        }
+      }
+
+      // =========================================================================
+      // 12. EXCEL / SPREADSHEET IMPORT & EXPORT (SHEETJS XLSX)
+      // =========================================================================
+      function buildExportRows(studentList) {
+        return studentList.map((s, idx) => {
+          const s1Subj = s.sem1?.subjects || {};
+          const s2Subj = s.sem2?.subjects || {};
+          return {
+            "No": s.no || idx + 1,
+            "NAMA PESERTA DIDIK": s.name,
+            "NISN": s.nisn,
+            "Asal Daerah": s.origin || "",
+            "Jurusan": s.major || "",
+            "Tempat Tanggal Lahir": s.pobDob || "",
+            "Umur": s.age || "",
+            "PAI": s1Subj["PAI"] ?? "",
+            "Pancasila": s1Subj["Pancasila"] ?? "",
+            "B. Indonesia": s1Subj["B. Indonesia"] ?? "",
+            "B. Inggris": s1Subj["B. Inggris"] ?? "",
+            "Mulok": s1Subj["Mulok"] ?? "",
+            "Matematika": s1Subj["Matematika"] ?? "",
+            "Sejarah": s1Subj["Sejarah"] ?? "",
+            "IPAS": s1Subj["IPAS"] ?? "",
+            "PJOK": s1Subj["PJOK"] ?? "",
+            "Informatika": s1Subj["Informatika"] ?? "",
+            "Seni Rupa": s1Subj["Seni Rupa"] ?? "",
+            "Dasar-Dasar DPK": s1Subj["Dasar-Dasar DPK"] ?? "",
+            "Nilai Rata-rata Semt. 1": +toNum(s.sem1?.avg, 0).toFixed(2),
+            "S": toNum(s.sem1?.sick, 0),
+            "I": toNum(s.sem1?.izin, 0),
+            "A": toNum(s.sem1?.alpha, 0),
+            "Jumlah Hadir Siswa": toNum(s.sem1?.present, 0),
+            "Persentase Kehadiran Semester 1": normalizePct(s.sem1?.pct, s.sem1?.present, s.sem1?.sick, s.sem1?.izin, s.sem1?.alpha) / 100,
+            "Jenis Pelanggaran Semt 1": s.sem1?.violation || "Tidak Ada",
+            "Catatan Wali Kelas Semester 1": s.sem1?.note || "",
+            "PAI 2": s2Subj["PAI"] ?? "",
+            "Pend. Pancasila 2": s2Subj["Pend. Pancasila"] ?? "",
+            "Bhs Indonesia 2": s2Subj["Bhs Indonesia"] ?? "",
+            "Bhs Inggris 2": s2Subj["Bhs Inggris"] ?? "",
+            "Mulok 2": s2Subj["Mulok"] ?? "",
+            "Matematika 2": s2Subj["Matematika"] ?? "",
+            "Sejarah 2": s2Subj["Sejarah"] ?? "",
+            "Projek IPAS 2": s2Subj["Projek IPAS"] ?? "",
+            "PJOK 2": s2Subj["PJOK"] ?? "",
+            "Informatika 2": s2Subj["Informatika"] ?? "",
+            "Seni Rupa 2": s2Subj["Seni Rupa"] ?? "",
+            "DDDPK 2": s2Subj["DDDPK"] ?? "",
+            "KKA 2": s2Subj["KKA"] ?? "",
+            "Nilai Rata-rata Semt. 2": +toNum(s.sem2?.avg, 0).toFixed(2),
+            "Sakit": toNum(s.sem2?.sick, 0),
+            "Izin": toNum(s.sem2?.izin, 0),
+            "Alfa": toNum(s.sem2?.alpha, 0),
+            "Jumlah Kehadiran": toNum(s.sem2?.present, 0),
+            "Persentase Kehadiran Semester 2": normalizePct(s.sem2?.pct, s.sem2?.present, s.sem2?.sick, s.sem2?.izin, s.sem2?.alpha) / 100,
+            "Catatan Wali Kelas Semester 2": s.sem2?.note || ""
+          };
+        });
+      }
+
+      function downloadExcelTemplate() {
+        try {
+          if (typeof XLSX === "undefined") {
+            showToast("Pustaka SheetJS belum siap dimuat.", "error");
+            return;
+          }
+          const rows = buildExportRows(state.students);
+          const ws = XLSX.utils.json_to_sheet(rows);
+          const wb = XLSX.utils.book_new();
+          XLSX.utils.book_append_sheet(wb, ws, "Data Perkembangan Siswa");
+          XLSX.writeFile(wb, "Template_Data_Perkembangan_Siswa_SMK.xlsx");
+          showToast("Template Excel (.xlsx) berhasil diunduh.", "success");
+        } catch (err) {
+          console.error(err);
+          showToast("Gagal mengekspor template Excel.", "error");
+        }
+      }
+
+      function exportFollowupReport() {
+        try {
+          if (typeof XLSX === "undefined") {
+            showToast("Pustaka SheetJS belum siap dimuat.", "error");
+            return;
+          }
+          const filtered = getFilteredStudents();
+          const reportRows = filtered
+            .map((s, idx) => {
+              const ev = evaluateStudentFollowup(s);
+              return {
+                "No": idx + 1,
+                "Nama Peserta Didik": s.name,
+                "NISN": s.nisn,
+                "Jurusan": s.major,
+                "Nilai Rata-Rata Semt 1": +toNum(s.sem1?.avg, 0).toFixed(2),
+                "Nilai Rata-Rata Semt 2": +toNum(s.sem2?.avg, 0).toFixed(2),
+                "% Hadir Semt 1": normalizePct(s.sem1?.pct, s.sem1?.present, s.sem1?.sick, s.sem1?.izin, s.sem1?.alpha).toFixed(1) + "%",
+                "% Hadir Semt 2": normalizePct(s.sem2?.pct, s.sem2?.present, s.sem2?.sick, s.sem2?.izin, s.sem2?.alpha).toFixed(1) + "%",
+                "Status": ev.needsAttention ? "Perlu Tindak Lanjut" : "Tuntas / Baik",
+                "Indikator Perhatian": ev.reasons.join("; ") || "-",
+                "Pelanggaran Semt 1": s.sem1?.violation || "Tidak Ada",
+                "Catatan Wali Kelas Semt 1": s.sem1?.note || "",
+                "Catatan Wali Kelas Semt 2": s.sem2?.note || ""
+              };
+            });
+
+          const ws = XLSX.utils.json_to_sheet(reportRows);
+          const wb = XLSX.utils.book_new();
+          XLSX.utils.book_append_sheet(wb, ws, "Laporan Tindak Lanjut");
+          XLSX.writeFile(wb, "Laporan_Tindak_Lanjut_Siswa_SMK.xlsx");
+          showToast("Laporan Tindak Lanjut (.xlsx) berhasil diekspor.", "success");
+        } catch (err) {
+          console.error(err);
+          showToast("Gagal mengekspor laporan tindak lanjut.", "error");
+        }
+      }
+
+      function pickField(row, candidates) {
+        const keys = Object.keys(row);
+        for (const cand of candidates) {
+          const target = cand.toLowerCase().replace(/[^a-z0-9]/g, "");
+          const foundKey = keys.find((k) => k.toLowerCase().replace(/[^a-z0-9]/g, "") === target);
+          if (foundKey !== undefined && row[foundKey] !== undefined && row[foundKey] !== null && String(row[foundKey]).trim() !== "") {
+            return row[foundKey];
+          }
+        }
+        return undefined;
+      }
+
+      function handleSpreadsheetUpload(file) {
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = function (e) {
+          try {
+            const data = new Uint8Array(e.target.result);
+            const workbook = XLSX.read(data, { type: "array" });
+            const firstSheetName = workbook.SheetNames[0];
+            const worksheet = workbook.Sheets[firstSheetName];
+            const rawRows = XLSX.utils.sheet_to_json(worksheet, { defval: "" });
+
+            if (!Array.isArray(rawRows) || rawRows.length === 0) {
+              showToast("File spreadsheet kosong atau tidak memiliki baris data.", "warning");
+              return;
+            }
+
+            const parsedStudents = rawRows
+              .map((row, index) => {
+                const name = String(pickField(row, ["NAMA PESERTA DIDIK", "Nama Siswa", "Nama", "name"]) || "").trim();
+                const nisn = String(pickField(row, ["NISN", "nisn"]) || `NISN-${index + 1}`).trim();
+                if (!name && !nisn) return null;
+
+                const sem1Subjects = {};
+                const s1Map = {
+                  "PAI": ["PAI", "PAI 1"],
+                  "Pancasila": ["Pancasila", "Pend. Pancasila"],
+                  "B. Indonesia": ["B. Indonesia", "Bahasa Indonesia"],
+                  "B. Inggris": ["B. Inggris", "Bahasa Inggris"],
+                  "Mulok": ["Mulok", "Muatan Lokal"],
+                  "Matematika": ["Matematika"],
+                  "Sejarah": ["Sejarah"],
+                  "IPAS": ["IPAS", "Projek IPAS"],
+                  "PJOK": ["PJOK"],
+                  "Informatika": ["Informatika"],
+                  "Seni Rupa": ["Seni Rupa"],
+                  "Dasar-Dasar DPK": ["Dasar-Dasar DPK", "DPK"]
+                };
+                Object.entries(s1Map).forEach(([label, cands]) => {
+                  const val = pickField(row, cands);
+                  if (val !== undefined) sem1Subjects[label] = toNum(val, 0);
+                });
+
+                const sem2Subjects = {};
+                const s2Map = {
+                  "PAI": ["PAI 2", "PAI Sem 2"],
+                  "Pend. Pancasila": ["Pend. Pancasila 2", "Pancasila 2"],
+                  "Bhs Indonesia": ["Bhs Indonesia 2", "B. Indonesia 2"],
+                  "Bhs Inggris": ["Bhs Inggris 2", "B. Inggris 2"],
+                  "Mulok": ["Mulok 2"],
+                  "Matematika": ["Matematika 2"],
+                  "Sejarah": ["Sejarah 2"],
+                  "Projek IPAS": ["Projek IPAS 2", "IPAS 2"],
+                  "PJOK": ["PJOK 2"],
+                  "Informatika": ["Informatika 2"],
+                  "Seni Rupa": ["Seni Rupa 2"],
+                  "DDDPK": ["DDDPK 2", "DDDPK"],
+                  "KKA": ["KKA 2", "KKA"]
+                };
+                Object.entries(s2Map).forEach(([label, cands]) => {
+                  const val = pickField(row, cands);
+                  if (val !== undefined) sem2Subjects[label] = toNum(val, 0);
+                });
+
+                const rawAvg1 = pickField(row, ["Nilai Rata-rata Semt. 1", "Rata-rata Semt 1", "Avg Semt 1", "Nilai Sem 1"]);
+                const rawAvg2 = pickField(row, ["Nilai Rata-rata Semt. 2", "Rata-rata Semt 2", "Avg Semt 2", "Nilai Sem 2"]);
+
+                const s1Sick = toNum(pickField(row, ["S", "Sakit Semt 1", "Sakit 1"]), 0);
+                const s1Izin = toNum(pickField(row, ["I", "Izin Semt 1", "Izin 1"]), 0);
+                const s1Alpha = toNum(pickField(row, ["A", "Alfa Semt 1", "Alfa 1"]), 0);
+                const s1Present = toNum(pickField(row, ["Jumlah Hadir Siswa", "Hadir Semt 1", "Hadir 1"]), 0);
+                const s1Pct = normalizePct(pickField(row, ["Persentase Kehadiran Semester 1", "% Hadir 1"]), s1Present, s1Sick, s1Izin, s1Alpha);
+
+                const s2Sick = toNum(pickField(row, ["Sakit", "Sakit Semt 2", "Sakit 2"]), 0);
+                const s2Izin = toNum(pickField(row, ["Izin", "Izin Semt 2", "Izin 2"]), 0);
+                const s2Alpha = toNum(pickField(row, ["Alfa", "Alfa Semt 2", "Alfa 2"]), 0);
+                const s2Present = toNum(pickField(row, ["Jumlah Kehadiran", "Hadir Semt 2", "Hadir 2"]), 0);
+                const s2Pct = normalizePct(pickField(row, ["Persentase Kehadiran Semester 2", "% Hadir 2"]), s2Present, s2Sick, s2Izin, s2Alpha);
+
+                return {
+                  no: toNum(pickField(row, ["No"]), index + 1),
+                  name: name || `Siswa ${index + 1}`,
+                  nisn,
+                  major: String(pickField(row, ["Jurusan", "Konsentrasi Keahlian", "Prodi"]) || "KRIYA LOGAM").trim().toUpperCase(),
+                  origin: String(pickField(row, ["Asal Daerah", "Asal"]) || "-").trim(),
+                  pobDob: String(pickField(row, ["Tempat Tanggal Lahir", "TTL"]) || "-").trim(),
+                  age: toNum(pickField(row, ["Umur", "Usia"]), 16),
+                  sem1: {
+                    avg: computeAvgFromSubjects(sem1Subjects, rawAvg1),
+                    sick: s1Sick,
+                    izin: s1Izin,
+                    alpha: s1Alpha,
+                    present: s1Present,
+                    pct: s1Pct / 100,
+                    violation: String(pickField(row, ["Jenis Pelanggaran Semt 1", "Pelanggaran"]) || "Tidak Ada").trim(),
+                    note: String(pickField(row, ["Catatan Wali Kelas Semester 1", "Catatan Semt 1"]) || "-").trim(),
+                    subjects: sem1Subjects
+                  },
+                  sem2: {
+                    avg: computeAvgFromSubjects(sem2Subjects, rawAvg2),
+                    sick: s2Sick,
+                    izin: s2Izin,
+                    alpha: s2Alpha,
+                    present: s2Present,
+                    pct: s2Pct / 100,
+                    note: String(pickField(row, ["Catatan Wali Kelas Semester 2", "Catatan Semt 2"]) || "-").trim(),
+                    subjects: sem2Subjects
+                  }
+                };
+              })
+              .filter(Boolean);
+
+            if (parsedStudents.length === 0) {
+              showToast("Tidak ditemukan baris data peserta didik yang valid pada file.", "warning");
+              return;
+            }
+
+            state.students = parsedStudents;
+            persistStudents();
+            state.sourceLabel = `${file.name} (${parsedStudents.length} Siswa)`;
+            state.major = "ALL";
+            refreshFilterOptions();
+            renderAll();
+            showToast(`Berhasil mengimpor ${parsedStudents.length} data siswa dari "${file.name}".`, "success");
+          } catch (err) {
+            console.error(err);
+            showToast("Gagal membaca file spreadsheet. Pastikan format .xlsx, .xls, atau .csv valid.", "error");
+          }
+        };
+        reader.readAsArrayBuffer(file);
+      }
+
+      // =========================================================================
+      // INPUT MANUAL + PENYIMPANAN LOKAL
+      // =========================================================================
+      const MANUAL_SUBJECTS = ["PAI", "Pancasila", "B. Indonesia", "B. Inggris", "Mulok", "Matematika", "Sejarah", "IPAS", "PJOK", "Informatika", "Seni Rupa", "Dasar-Dasar DPK", "KKA"];
+      function persistStudents() {
+        try { localStorage.setItem("dashboardPerkembanganSMK_students", JSON.stringify(state.students)); }
+        catch (err) { showToast("Penyimpanan browser penuh/tidak tersedia. Unduh cadangan Excel.", "warning"); }
+      }
+      function semesterManualCard(key, title) {
+        const subjects = MANUAL_SUBJECTS.map((sub, i) => `
+          <label class="text-[11px] text-slate-600">${sub}
+            <input name="${key}_subject_${i}" type="number" min="0" max="100" step="0.01" class="mt-1 w-full rounded-lg border border-slate-300 p-2 text-sm" placeholder="—">
+          </label>`).join("");
+        return `<section class="rounded-xl border border-slate-200 p-4">
+          <h4 class="font-bold text-slate-800 mb-3">${title}</h4>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+            <label class="text-[11px] font-semibold text-slate-600">Rata-rata nilai<input name="${key}_avg" type="number" min="0" max="100" step="0.01" class="mt-1 w-full rounded-lg border border-slate-300 p-2 text-sm" placeholder="Otomatis dari mapel jika kosong"></label>
+            <label class="text-[11px] font-semibold text-slate-600">Sakit<input name="${key}_sick" type="number" min="0" class="mt-1 w-full rounded-lg border border-slate-300 p-2 text-sm" value="0"></label>
+            <label class="text-[11px] font-semibold text-slate-600">Izin<input name="${key}_izin" type="number" min="0" class="mt-1 w-full rounded-lg border border-slate-300 p-2 text-sm" value="0"></label>
+            <label class="text-[11px] font-semibold text-slate-600">Alfa<input name="${key}_alpha" type="number" min="0" class="mt-1 w-full rounded-lg border border-slate-300 p-2 text-sm" value="0"></label>
+            <label class="text-[11px] font-semibold text-slate-600">Jumlah hadir<input name="${key}_present" type="number" min="0" class="mt-1 w-full rounded-lg border border-slate-300 p-2 text-sm" value="0"></label>
+            <label class="text-[11px] font-semibold text-slate-600 col-span-1">Pelanggaran<input name="${key}_violation" class="mt-1 w-full rounded-lg border border-slate-300 p-2 text-sm" placeholder="Tidak Ada"></label>
+          </div>
+          <div class="mt-3"><p class="text-xs font-bold text-slate-700 mb-2">Nilai Mata Pelajaran (opsional, skala 0–100)</p><div class="grid grid-cols-2 sm:grid-cols-3 gap-2">${subjects}</div></div>
+          <label class="block mt-3 text-xs font-semibold text-slate-600">Catatan Wali Kelas<textarea name="${key}_note" rows="2" class="mt-1 w-full rounded-lg border border-slate-300 p-2.5 text-sm font-normal" placeholder="Catatan perkembangan dan tindak lanjut..."></textarea></label>
+        </section>`;
+      }
+      function openManualEntry() {
+        const form = document.getElementById("manualEntryForm");
+        form.reset();
+        document.getElementById("manualSemesterForms").innerHTML = semesterManualCard("sem1", "B. Perkembangan Semester 1") + semesterManualCard("sem2", "C. Perkembangan Semester 2");
+        document.getElementById("manualEntryModal").classList.remove("hidden");
+        document.getElementById("manualEntryModal").classList.add("flex");
+        lucide.createIcons();
+      }
+      function closeManualEntry() {
+        const el = document.getElementById("manualEntryModal");
+        el.classList.add("hidden"); el.classList.remove("flex");
+      }
+      function readManualSemester(form, key) {
+        const subjects = {};
+        MANUAL_SUBJECTS.forEach((sub, i) => {
+          const v = form.elements[`${key}_subject_${i}`].value;
+          if (v !== "") subjects[sub] = Math.max(0, Math.min(100, Number(v)));
+        });
+        const avgInput = form.elements[`${key}_avg`].value;
+        const values = Object.values(subjects);
+        const avg = avgInput !== "" ? Number(avgInput) : (values.length ? values.reduce((a,b)=>a+b,0)/values.length : 0);
+        const sick = Number(form.elements[`${key}_sick`].value || 0);
+        const izin = Number(form.elements[`${key}_izin`].value || 0);
+        const alpha = Number(form.elements[`${key}_alpha`].value || 0);
+        const present = Number(form.elements[`${key}_present`].value || 0);
+        const total = sick + izin + alpha + present;
+        return { avg, sick, izin, alpha, present, pct: total ? present / total : 0, violation: form.elements[`${key}_violation`].value.trim() || "Tidak Ada", note: form.elements[`${key}_note`].value.trim(), subjects };
+      }
+      function saveManualStudent(event) {
+        event.preventDefault();
+        const form = event.currentTarget;
+        const name = form.elements.name.value.trim();
+        const nisn = form.elements.nisn.value.trim();
+        if (!name || !nisn) { showToast("Nama dan NISN wajib diisi.", "warning"); return; }
+        const student = {
+          no: 0, name, nisn,
+          major: form.elements.major.value.trim() || "Belum ditentukan",
+          origin: form.elements.origin.value.trim(),
+          pobDob: form.elements.pobDob.value.trim(),
+          age: Number(form.elements.age.value || 0),
+          sem1: readManualSemester(form, "sem1"),
+          sem2: readManualSemester(form, "sem2")
+        };
+        const existingIndex = state.students.findIndex(s => String(s.nisn).trim() === nisn);
+        if (existingIndex >= 0) state.students[existingIndex] = { ...state.students[existingIndex], ...student };
+        else state.students.push(student);
+        state.students.forEach((s, i) => s.no = i + 1);
+        state.sourceLabel = "Data manual / gabungan pengguna";
+        state.search = ""; state.major = "ALL";
+        document.getElementById("searchInput").value = "";
+        persistStudents(); refreshFilterOptions(); renderAll(); closeManualEntry();
+        showToast(existingIndex >= 0 ? "Data peserta didik berhasil diperbarui dan dianalisis." : "Data peserta didik berhasil ditambahkan dan dianalisis.", "success");
+      }
+
+      // =========================================================================
+      // 13. MASTER RENDER & EVENT BINDINGS
+      // =========================================================================
+      function renderAll() {
+        const filtered = getFilteredStudents();
+        renderOverview(filtered);
+        renderAcademic(filtered);
+        renderAttendance(filtered);
+        renderFollowup(filtered);
+        lucide.createIcons();
+      }
+
+      function switchTab(tabName) {
+        state.activeTab = tabName;
+        document.querySelectorAll(".nav-tab").forEach((btn) => {
+          const isTarget = btn.getAttribute("data-tab") === tabName;
+          btn.classList.toggle("tab-active", isTarget);
+          btn.classList.toggle("text-cyan-100", !isTarget);
+          btn.classList.toggle("hover:bg-white/10", !isTarget);
+        });
+        document.querySelectorAll(".tab-panel").forEach((panel) => {
+          panel.classList.toggle("hidden", panel.id !== `tab-${tabName}`);
+        });
+        renderAll();
+      }
+
+      function bindEvents() {
+        // Tab navigation
+        document.querySelectorAll(".nav-tab").forEach((btn) => {
+          btn.addEventListener("click", () => switchTab(btn.getAttribute("data-tab")));
+        });
+
+        // Filters
+        document.getElementById("searchInput").addEventListener("input", (e) => {
+          state.search = e.target.value;
+          renderAll();
+        });
+
+        document.getElementById("majorFilter").addEventListener("change", (e) => {
+          state.major = e.target.value;
+          renderAll();
+        });
+
+        document.getElementById("semesterFilter").addEventListener("change", (e) => {
+          state.semester = e.target.value;
+          renderAll();
+        });
+
+        document.getElementById("kktpThreshold").addEventListener("input", (e) => {
+          state.kktp = parseInt(e.target.value, 10) || 80;
+          document.getElementById("kktpLabel").textContent = state.kktp;
+          renderAll();
+        });
+
+        document.getElementById("subjectScopeSelect").addEventListener("change", (e) => {
+          state.subjectScope = e.target.value;
+          renderAcademic(getFilteredStudents());
+        });
+
+        document.getElementById("followupFilterMode").addEventListener("change", (e) => {
+          state.followupMode = e.target.value;
+          renderFollowup(getFilteredStudents());
+        });
+
+        // Input data manual
+        document.getElementById("btnManualEntry").addEventListener("click", openManualEntry);
+        document.getElementById("closeManualEntry").addEventListener("click", closeManualEntry);
+        document.getElementById("cancelManualEntry").addEventListener("click", closeManualEntry);
+        document.getElementById("manualEntryForm").addEventListener("submit", saveManualStudent);
+        document.getElementById("manualEntryModal").addEventListener("click", (e) => {
+          if (e.target.id === "manualEntryModal") closeManualEntry();
+        });
+
+        // Excel Import / Export / Reset
+        const fileInput = document.getElementById("excelFileInput");
+        fileInput.addEventListener("change", (e) => {
+          const file = e.target.files?.[0];
+          if (file) {
+            handleSpreadsheetUpload(file);
+            e.target.value = "";
+          }
+        });
+
+        document.getElementById("btnDownloadTemplate").addEventListener("click", downloadExcelTemplate);
+        document.getElementById("btnExportFollowup").addEventListener("click", exportFollowupReport);
+        document.getElementById("btnPrintReport").addEventListener("click", () => window.print());
+
+        document.getElementById("btnResetData").addEventListener("click", () => {
+          state.students = JSON.parse(JSON.stringify(DEFAULT_STUDENTS));
+          persistStudents();
+          state.sourceLabel = "Salinan Data Karya Digital (Bawaan SMK - 19 Siswa)";
+          state.major = "ALL";
+          state.search = "";
+          state.subjectScope = "ALL_FILTERED";
+          document.getElementById("searchInput").value = "";
+          refreshFilterOptions();
+          renderAll();
+          showToast("Data berhasil dikembalikan ke 19 data siswa SMK bawaan.", "info");
+        });
+
+        // Delegated click for opening student profile modal
+        document.addEventListener("click", (e) => {
+          const trigger = e.target.closest("[data-open-student]");
+          if (trigger) {
+            const nisn = trigger.getAttribute("data-open-student");
+            openStudentModal(nisn);
+          }
+        });
+
+        document.getElementById("closeModalBtn").addEventListener("click", closeStudentModal);
+        document.getElementById("studentModal").addEventListener("click", (e) => {
+          if (e.target.id === "studentModal") closeStudentModal();
+        });
+      }
+
+      // Initialize application on DOM ready
+      document.addEventListener("DOMContentLoaded", function () {
+        refreshFilterOptions();
+        bindEvents();
+        renderAll();
+      });
+    })();
+  </script>
+  <script>
+    if ('serviceWorker' in navigator && window.location.protocol.startsWith('http')) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+  </script>
+</body>
+</html>
